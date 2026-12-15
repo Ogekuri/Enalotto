@@ -199,16 +199,16 @@ Executes `uv tool uninstall enalotto` on Linux; on any other platform it prints 
 
 ### `execute` (draw selection and Pushover notification)
 
-`execute` is the application command (`enalotto execute`, or `lotto execute` through the short-name executable). It downloads the two public SuperEnalotto statistics tables — current and historical maximum delay per number from `https://www.estrazioninumerilotto.com/numeri_ritardatari_superenalotto.php` and total plus recent (last 100 draws) frequency per number from `https://www.estrazioninumerilotto.com/frequenze_numeri_superenalotto.php` — ranks the ninety numbers, selects the seven with the highest rank, and delivers the selection as a Pushover message whose title is `Estrazione del <YYYY-MM-DD>` (local date) and whose message lists the numbers in ascending order separated by single spaces. Every HTTPS request has a hardcoded 10-second timeout.
+`execute` is the application command (`enalotto execute`, or `lotto execute` through the short-name executable). It downloads the two public SuperEnalotto statistics tables — current and historical maximum delay per number from `https://www.estrazioninumerilotto.com/numeri_ritardatari_superenalotto.php` and total plus recent (last 100 draws) frequency per number from `https://www.estrazioninumerilotto.com/frequenze_numeri_superenalotto.php` — ranks the ninety numbers, selects the seven with the highest rank, and delivers the selection as a Pushover message whose title is `Estrazione del <YYYY-MM-DD>` (local date) and whose message lists the numbers separated by single spaces in descending rank order (highest rank first; on equal ranks the smaller number comes first). Every HTTPS request has a hardcoded 10-second timeout.
 
 ```bash
 enalotto execute
 ```
 
-On success it prints the selection and one confirmation line on stdout and exits with code `0`:
+On success it prints the selection in the same rank order and one confirmation line on stdout and exits with code `0`:
 
 ```text
-Selected numbers: 6 43 48 65 81 87 88
+Selected numbers: 87 81 6 48 65 88 43
 Pushover notification sent.
 ```
 
