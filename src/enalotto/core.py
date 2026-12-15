@@ -11,9 +11,11 @@ from enalotto import (
     __version__,
     config,
     config_render,
+    execute,
     management,
     version_check,
 )
+from enalotto.execute import EXECUTE_COMMAND_TOKEN
 
 # `__version__` is the single version source (package __init__, skeleton
 # schema); mirrored by pyproject.toml, scripts/enalotto.sh,
@@ -32,7 +34,9 @@ def main(argv: list[str] | None = None) -> int:
              modifier forcing the full re-download and reinstallation
              (REQ-035..REQ-038); then `--uninstall`; then the additive
              configuration CLI commands `--get`, `--set`, `--unset`,
-             `--print-raw`, `--print`, `--info` (PRJ-006); unknown input
+             `--print-raw`, `--print`, `--info` (PRJ-006); then the
+             positional application command `execute`, dispatched after
+             every command flag (REQ-056); unknown input
              falls back to the help screen. Non-forced invocations
              execute the gated PyPI check before dispatch (REQ-007),
              suppressed entirely when the configuration switch
@@ -47,11 +51,12 @@ def main(argv: list[str] | None = None) -> int:
     @return {int} Process exit code: 0 on handled dispatch, or the return
             code of the spawned `uv` subprocess for `--upgrade` /
             `--uninstall`, or 1 for configuration CLI failures
-            (REQ-023).
+            (REQ-023) and for failed `execute` runs (REQ-059, REQ-063,
+            REQ-074).
     @satisfies REQ-001 REQ-002 REQ-007 REQ-016 REQ-017 REQ-018 REQ-019
                REQ-020 REQ-021 REQ-027 REQ-028 REQ-029 REQ-030 REQ-031
                REQ-032 REQ-033 REQ-034 REQ-035 REQ-036 REQ-037 REQ-038
-               REQ-042 REQ-043 REQ-044 REQ-045 A-06 PRJ-006
+               REQ-042 REQ-043 REQ-044 REQ-045 REQ-056 A-06 PRJ-006
     """
     args = list(sys.argv[1:]) if argv is None else list(argv)
     forced = "--ver" in args or "--version" in args
@@ -80,4 +85,6 @@ def main(argv: list[str] | None = None) -> int:
         return config_render.handle_print(args)
     if "--info" in args:
         return config_render.handle_info(args)
+    if EXECUTE_COMMAND_TOKEN in args:
+        return execute.cmd_execute()
     return management.print_help(__version__)

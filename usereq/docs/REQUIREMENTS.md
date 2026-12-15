@@ -18,9 +18,9 @@ This document MUST follow these authoring rules (LLM-first, normative SRS):
 ### 1.2 Project Scope
 Project `enalotto`: a Python CLI application published on PyPI (`https://pypi.org/project/enalotto/`) and distributed as an Astral UV tool via `uv tool install enalotto` or executed on-the-fly via `uvx`; `git+https://github.com/Ogekuri/Ogekuri/Enalotto.git@develop` (the `develop` branch head) remains the optional development source of the `--upgrade --develop` variant; the repository doubles as the GitHub template `Ogekuri/Ogekuri/Enalotto` ("Dummy Enalotto Application", author Francesco Rolando).
 
-Interface: text-only CLI in English; no GUI functionality is requested. Functional areas: management commands (`--help`, `--ver`, `--version`, `--upgrade`, `--uninstall`, with the `--develop` source modifier of `--upgrade`) independent from core logic; automatic online new-version check against PyPI throttled by an idle-time JSON cache; `--ver` dual-source report covering PyPI and GitHub; colored console notifications. Configurability: version-check parameters (endpoint, timeout, and idle-delays) remain hardcoded constants and stay unexposed (CTN-008); the automatic online check itself is switchable through the schema parameter `version_check:disable-version-check` (REQ-042..REQ-045); the cache location derives from the `$HOME` environment variable; notification colors are hardcoded in the embedded internal color JSON of the dedicated module `colors.py` (REQ-040); a JSON configuration CLI (`--get`, `--set`, `--unset`, `--print`, `--info`, `--print-raw`) persists schema state at `$HOME/.config/enalotto/config.json`. No application project-local configuration layer exists. Performance constraints: HTTPS timeout of 2 seconds; cache gating avoids redundant network calls.
+Interface: text-only CLI in English; no GUI functionality is requested. Functional areas: management commands (`--help`, `--ver`, `--version`, `--upgrade`, `--uninstall`, with the `--develop` source modifier of `--upgrade`) independent from core logic; automatic online new-version check against PyPI throttled by an idle-time JSON cache; `--ver` dual-source report covering PyPI and GitHub; colored console notifications; the application command `execute` downloading the SuperEnalotto draw statistics, ranking the ninety numbers, and delivering the seven-number selection as a Pushover notification (REQ-056..REQ-076). Configurability: the Pushover delivery credentials and priority are schema state under `pushover:token`, `pushover:user`, and `pushover:priority` (REQ-053..REQ-055); version-check parameters (endpoint, timeout, and idle-delays) remain hardcoded constants and stay unexposed (CTN-008); the automatic online check itself is switchable through the schema parameter `version_check:disable-version-check` (REQ-042..REQ-045); the cache location derives from the `$HOME` environment variable; notification colors are hardcoded in the embedded internal color JSON of the dedicated module `colors.py` (REQ-040); a JSON configuration CLI (`--get`, `--set`, `--unset`, `--print`, `--info`, `--print-raw`) persists schema state at `$HOME/.config/enalotto/config.json`. No application project-local configuration layer exists. Performance constraints: HTTPS timeout of 2 seconds; cache gating avoids redundant network calls.
 
-Component model: the CLI entry `src/enalotto/__main__.py` dispatches to management commands and core logic; a dedicated version-check component performs the HTTPS queries (PyPI JSON API for the gated check and the report, GitHub releases API for the report), cache persistence, and notification rendering before argument parsing; `scripts/enalotto.sh` wraps local execution. Repository tooling: `scripts/build.sh` packages the release into `dist/`, `scripts/clean.sh` removes every repository-internal execution-generated artifact so consecutive builds start from the identical state, and `scripts/pre-release-check.sh` verifies release readiness.
+Component model: the CLI entry `src/enalotto/__main__.py` dispatches to management commands and core logic; a dedicated version-check component performs the HTTPS queries (PyPI JSON API for the gated check and the report, GitHub releases API for the report), cache persistence, and notification rendering before argument parsing; a dedicated application-command component acquires the draw statistics, ranks the numbers through pure functions, and delivers the Pushover notification; `scripts/enalotto.sh` wraps local execution. Repository tooling: `scripts/build.sh` packages the release into `dist/`, `scripts/clean.sh` removes every repository-internal execution-generated artifact so consecutive builds start from the identical state, and `scripts/pre-release-check.sh` verifies release readiness.
 
 Keyword substitution mapping (skeleton initialization):
 
@@ -35,19 +35,22 @@ Keyword substitution mapping (skeleton initialization):
 | `%REPOSITORY%` | Ogekuri/Enalotto |
 
 Assumptions (non-normative; reversible interpretations of unspecified details):
-- **A-01**: The literal `(x.y.z)` in the help usage line is a runtime placeholder for the current installed version; all remaining help text is printed verbatim.
-- **A-02**: The six configuration commands are documented in the help screen under a `Configuration Commands:` section; the former `Commands:` section ending with the literal `...` line is removed.
-- **A-03**: Cache JSON key names are unspecified; the implementation MUST choose stable descriptive keys (e.g., `last_check_epoch`, `last_check_human`, `idle_time_epoch`, `idle_time_human`) and use them consistently.
-- **A-04**: A successful check with no newer release prints no notification and refreshes the cache with the standard 3600-second idle-delay.
-- **A-05**: On a failed check, the cache last-check timestamp records the failed attempt time and idle-time equals attempt time plus 86400 seconds.
-- **A-06**: After the automatic version check, execution always continues with normal argument parsing, regardless of the check outcome.
-- **A-07**: Version-check messages use English wording, preserving the user-request semantics "version available" versus "installed version".
-- **A-08**: The HTTPS client uses the Python standard library; no third-party HTTP library is mandated.
-- **A-09**: "Linux" detection MAY use `sys.platform == "linux"` or equivalent; all other platforms take the manual-command branch.
-- **A-10**: No unit tests were explicitly requested; Section 4 defines verification procedures for downstream development.
-- **A-11**: The console-script entry point names equal `%PROGRAM%` (`enalotto`, long name) and `%SHORTNAME%` (`lotto`, short name); both deploy the identical CLI dispatch, and the help usage line keeps the `%PROGRAM%` name verbatim.
-- **A-12**: The renamed skeleton copy (`src/lotto/`) and the distributed application sources (`src/enalotto/`) coexist as prescribed by the user request.
-- **A-13**: The GitHub breaking change rolling the `ubuntu-latest` label to Ubuntu 26.04 (October 19 - November 19, 2026) is mitigated by pinning the release-workflow runner to the explicit `ubuntu-24.04` label (behavior-preserving mitigation) instead of adopting `ubuntu-26.04`.
+- **A-01** — The literal `(x.y.z)` in the help usage line is a runtime placeholder for the current installed version; all remaining help text is printed verbatim.
+- **A-02** — The six configuration commands are documented in the help screen under a `Configuration Commands:` section; the former `Commands:` section ending with the literal `...` line is removed.
+- **A-03** — Cache JSON key names are unspecified; the implementation MUST choose stable descriptive keys (e.g., `last_check_epoch`, `last_check_human`, `idle_time_epoch`, `idle_time_human`) and use them consistently.
+- **A-04** — A successful check with no newer release prints no notification and refreshes the cache with the standard 3600-second idle-delay.
+- **A-05** — On a failed check, the cache last-check timestamp records the failed attempt time and idle-time equals attempt time plus 86400 seconds.
+- **A-06** — After the automatic version check, execution always continues with normal argument parsing, regardless of the check outcome.
+- **A-07** — Version-check messages use English wording, preserving the user-request semantics "version available" versus "installed version".
+- **A-08** — The HTTPS client uses the Python standard library; no third-party HTTP library is mandated.
+- **A-09** — "Linux" detection MAY use `sys.platform == "linux"` or equivalent; all other platforms take the manual-command branch.
+- **A-10** — No unit tests were explicitly requested; Section 4 defines verification procedures for downstream development.
+- **A-11** — The console-script entry point names equal `%PROGRAM%` (`enalotto`, long name) and `%SHORTNAME%` (`lotto`, short name); both deploy the identical CLI dispatch, and the help usage line keeps the `%PROGRAM%` name verbatim.
+- **A-12** — The renamed skeleton copy (`src/lotto/`) and the distributed application sources (`src/enalotto/`) coexist as prescribed by the user request.
+- **A-13** — The GitHub breaking change rolling the `ubuntu-latest` label to Ubuntu 26.04 (October 19 - November 19, 2026) is mitigated by pinning the release-workflow runner to the explicit `ubuntu-24.04` label (behavior-preserving mitigation) instead of adopting `ubuntu-26.04`.
+- **A-14** — `execute` is a positional command token (no `--` prefix) matching the requested `lotto execute` spelling; it is listed first under `Management Commands:` in the REQ-001 template, which grows by insertion only.
+- **A-15** — The Pushover notification keeps the Italian draw wording (title `Estrazione del <date>`); every CLI stdout and stderr line stays English (PRJ-005).
+- **A-16** — Priority `2` (emergency) is excluded because it mandates additional `retry` and `expire` delivery parameters outside the configuration schema.
 
 ## 2. Project Requirements
 
@@ -61,6 +64,7 @@ Assumptions (non-normative; reversible interpretations of unspecified details):
 - **PRJ-007**: MUST provide `scripts/build.sh`, an executable Bash script generating the complete distribution package with the project's native build tooling into `dist/`.
 - **PRJ-008**: MUST provide `scripts/pre-release-check.sh`, an executable Bash script performing the full release-readiness verification and leaving no generated artifacts in the repository.
 - **PRJ-009**: MUST provide `scripts/clean.sh`, an executable Bash script removing every repository-internal execution-generated temporary artifact while preserving tracked content and release artifacts.
+- **PRJ-011**: MUST provide the application command `execute` downloading the SuperEnalotto draw statistics, ranking the ninety numbers, and delivering the seven-number selection as a Pushover notification.
 
 ### 2.2 Project Constraints
 - **CTN-001**: MUST initialize the repository by extracting `../skell.tgz` into the working directory, overwriting existing files and preserving empty directories.
@@ -76,6 +80,7 @@ Assumptions (non-normative; reversible interpretations of unspecified details):
 - **CTN-011**: MUST NOT execute destructive git commands (`git clean -fdx`, `git reset --hard`) inside `scripts/build.sh`, `scripts/clean.sh`, or `scripts/pre-release-check.sh`.
 - **CTN-012**: MUST validate `uv` availability in `scripts/enalotto.sh` before delegation and terminate non-zero with a diagnostic naming `uv` when missing.
 - **CTN-013**: MUST delegate from `scripts/enalotto.sh` through `uv run --frozen --project`, never rewriting the tracked `uv.lock`.
+- **CTN-015**: MUST hardcode the statistics endpoints, the Pushover endpoint, and the `execute` HTTP timeout of 10 seconds, exposing no configuration surface for them.
 
 ## 3. Requirements
 
@@ -111,7 +116,11 @@ Assumptions (non-normative; reversible interpretations of unspecified details):
 │   │   ├── config.py
 │   │   ├── config_render.py
 │   │   ├── core.py
+│   │   ├── datasets.py
+│   │   ├── execute.py
 │   │   ├── management.py
+│   │   ├── pushover.py
+│   │   ├── ranking.py
 │   │   └── version_check.py
 │   └── lotto/
 │       ├── __main__.py
@@ -185,6 +194,11 @@ Assumptions (non-normative; reversible interpretations of unspecified details):
 - **DES-079**: MUST pass the repository root resolved by DES-026 as `<PROJECT BASE>`.
 - **DES-080**: MUST treat a `cli-usereq` executable missing from PATH as a failed check terminating non-zero.
 - **DES-081**: MUST treat any non-zero `cli-usereq static-check` exit status as a failed check.
+- **DES-085**: MUST isolate the statistics acquisition, the ranking computation, and the Pushover delivery in dedicated modules under `src/enalotto/`, orchestrated by one dedicated command handler.
+- **DES-086**: MUST implement the ranking as pure functions over in-memory statistics, performing no network, filesystem, or clock access.
+- **DES-087**: MUST feed the ranking exclusively from the statistics downloaded by the current execution, never from a previously persisted dataset copy.
+- **DES-088**: MUST parse each statistics table with the Python standard library HTML parser, selecting data rows structurally without depending on CSS class names.
+- **DES-089**: MUST extend the canonical schema with a String parameter type constrained by a regular expression, driven by the existing validation, parsing, rendering, and documentation components.
 
 ### 3.2 Functions
 - **REQ-001**: MUST print the verbatim English help screen (template below) when invoked with `--help` or with no arguments.
@@ -193,6 +207,7 @@ Assumptions (non-normative; reversible interpretations of unspecified details):
 Usage: enalotto [command] [options] (x.y.z)
 
 Management Commands:
+  execute     - Download draw statistics, rank the numbers, and notify via Pushover.
   --upgrade   - Reinstall enalotto on Linux; print manual command elsewhere.
   --uninstall - Uninstall enalotto on Linux; print manual command elsewhere.
   --ver       - Print the enalotto version.
@@ -261,6 +276,30 @@ Options:
 - **REQ-050**: MUST remove from the persisted configuration payload every parameter whose value equals its schema default before every configuration file write.
 - **REQ-051**: MUST remove from the persisted configuration payload every section whose parameters all equal their schema defaults before every configuration file write.
 - **REQ-052**: MUST treat schema-known sections and parameters absent from the configuration file as holding their schema default values.
+- **REQ-053**: MUST define the canonical schema section `pushover` holding the parameters `token`, `user`, and `priority`.
+- **REQ-054**: MUST define `pushover:token` and `pushover:user` as String parameters accepting either the empty schema default or exactly 30 ASCII alphanumeric characters.
+- **REQ-055**: MUST define `pushover:priority` as a Selection parameter with allowed values `-2`, `-1`, `0`, and `1` and schema default `0`.
+- **REQ-056**: MUST dispatch an argument list containing `execute` to the application command after every command flag, leaving argument lists without `execute` to the existing dispatch behavior.
+- **REQ-057**: MUST list the `execute` command under Management Commands in the `--help` screen with a one-line English description.
+- **REQ-058**: MUST read `pushover:token`, `pushover:user`, and `pushover:priority` from the global configuration, treating an absent configuration file as holding every schema default.
+- **REQ-059**: MUST exit 1 with a stderr diagnostic naming each unset credential and perform no HTTPS request when `pushover:token` or `pushover:user` is empty.
+- **REQ-060**: MUST download the delay statistics over HTTPS from `https://www.estrazioninumerilotto.com/numeri_ritardatari_superenalotto.php` with the hardcoded timeout.
+- **REQ-061**: MUST download the frequency statistics over HTTPS from `https://www.estrazioninumerilotto.com/frequenze_numeri_superenalotto.php` with the hardcoded timeout.
+- **REQ-062**: MUST parse each table into a mapping of every number from 1 to 90 to the leading integers of its two value cells, ignoring header rows and parenthesized percentages.
+- **REQ-063**: MUST exit 1 with a stderr diagnostic when a download fails, times out, or yields a table missing any number from 1 to 90 or holding a non-numeric value cell.
+- **REQ-064**: MUST persist the validated delay table at `$HOME/.cache/enalotto/numeri_ritardatari_superenalotto.csv` and the validated frequency table at `$HOME/.cache/enalotto/frequenze_numeri_superenalotto.csv`.
+- **REQ-065**: MUST format each persisted table as one `number;value;value` line per number in ascending order.
+- **REQ-066**: MUST replace any previously persisted copy atomically only after the downloaded table validates, leaving the previous copy untouched on failure.
+- **REQ-067**: MUST normalize each ranking input to `1000 * (value - minimum) // (maximum - minimum)` over the ninety numbers, evaluating to 0 when the maximum equals the minimum.
+- **REQ-068**: MUST compute the delay gap of each number as the highest current delay over all numbers minus the current delay of that number.
+- **REQ-069**: MUST compute the frequency gap of each number as its normalized total frequency minus its normalized frequency over the last 100 draws.
+- **REQ-070**: MUST compute the rank of each number as `(normalized delay + (1000 - normalized recent frequency) + normalized delay gap + normalized frequency gap) // 4`.
+- **REQ-071**: MUST select the seven numbers holding the highest ranks, breaking ties by the smaller number.
+- **REQ-072**: MUST POST the selection to `https://api.pushover.net/1/messages.json` as the form-encoded fields `token`, `user`, `title`, `message`, and `priority` read from the configuration.
+- **REQ-073**: MUST set the notification title to `Estrazione del <YYYY-MM-DD>` using the local date and the message to the selected numbers in ascending order separated by single spaces.
+- **REQ-074**: MUST exit 1 with a stderr diagnostic when the Pushover request fails, times out, or returns a JSON `status` different from 1.
+- **REQ-075**: MUST print the selected numbers in ascending order and one confirmation line on stdout, exiting 0 only after Pushover accepts the notification.
+- **REQ-076**: MUST print nothing on stdout when `execute` exits 1.
 
 ## 4. Test Requirements
 - **TST-001**: MUST verify REQ-001 and REQ-039 by running the CLI with no arguments and with `--help`; pass iff stdout equals the 3.2 template with `(x.y.z)` replaced by the current version.
@@ -297,3 +336,10 @@ Options:
 - **TST-032**: MUST verify DES-059 and DES-060 by parsing `README.md`: upgrade rows match the mandated argv and no schema-empty or configurable-color claims remain.
 - **TST-035**: MUST verify REQ-049, REQ-050, and REQ-051 in an isolated `$HOME` by asserting `--set` of a default value removes the persisted entry, `--unset` removes restored entries, and fully-default sections disappear from the file.
 - **TST-036**: MUST verify REQ-052 and DES-074 by asserting bootstrap initializes an empty JSON object, strict validation accepts partial payloads, and `--get` resolves absent entries to schema defaults.
+- **TST-038**: MUST verify REQ-053, REQ-054, REQ-055, and REQ-058 in an isolated `$HOME` by round-tripping the `pushover` parameters through `--get`, `--set`, and `--unset`, rejecting malformed credentials with exit 1, and resolving absent entries to defaults.
+- **TST-039**: MUST verify DES-089 and REQ-053 by asserting `--print` and `--info` render the `pushover` section with its three parameters through the shared tree renderer and the table glyph contract.
+- **TST-040**: MUST verify REQ-067 through REQ-071 with a fixed statistics fixture by asserting the exact normalized indexes, ranks, and selection, including a constant input and a rank tie.
+- **TST-041**: MUST verify REQ-060 through REQ-066 with mocked HTTPS responses by asserting both endpoints are requested with the 10-second timeout, the parsed mapping holds ninety numbers, and both persisted copies match the mandated format.
+- **TST-042**: MUST verify REQ-072, REQ-073, and REQ-075 by mocking the HTTPS endpoints and the local date, asserting the exact Pushover form fields, the stdout lines, and exit 0.
+- **TST-043**: MUST verify REQ-059, REQ-063, REQ-074, and REQ-076 by asserting exit 1, an `Error:` stderr diagnostic, empty stdout, and no Pushover request for unset credentials, failed downloads, incomplete tables, and rejected notifications.
+- **TST-044**: MUST verify REQ-056 and REQ-057 by asserting `execute` dispatches the application command while `execute --help` prints the help screen listing `execute` under Management Commands.

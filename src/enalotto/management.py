@@ -8,6 +8,8 @@
 import subprocess  # nosec B404 - subprocess is the mandated uv delegation mechanism (REQ-003, REQ-005, CTN-009).
 import sys
 
+from enalotto.execute import EXECUTE_COMMAND_TOKEN
+
 ## @brief Canonical program name used across help text and uv commands.
 PROGRAM_NAME = "enalotto"
 
@@ -144,15 +146,21 @@ def build_help_text(version: str) -> str:
 
     @details The literal `(x.y.z)` slot of the template receives the
              installed version (A-01); the `Management Commands:` section
-             lists every management command, the `Configuration Commands:`
-             section lists every configuration command (REQ-039), and the
+             lists the application command `execute` (REQ-057) and every
+             management command, the `Configuration Commands:` section
+             lists every configuration command (REQ-039), and the
              `Options:` section documents the `--develop` and `--force`
              modifiers of `--upgrade`.
     @param version {str} Installed version in `x.y.z` format.
     @return {str} Help text without trailing newline; the caller prints it.
-    @satisfies REQ-001 REQ-039 A-01 A-02
+    @satisfies REQ-001 REQ-039 REQ-057 A-01 A-02
     """
     entries = [
+        _management_entry(
+            EXECUTE_COMMAND_TOKEN,
+            "Download draw statistics, rank the numbers, and notify via"
+            " Pushover.",
+        ),
         _management_entry(
             "--upgrade",
             f"Reinstall {PROGRAM_NAME} on Linux; "

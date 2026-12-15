@@ -266,16 +266,18 @@ def _build_print_parameter(
     param: config.ParamSpec,
     value: str,
 ) -> ConfigNode:
-    """@brief Build a `--print` node for one selection parameter.
+    """@brief Build a `--print` node for one parameter.
 
     @details Heading shows `Token = <JSON value>` plus `(default)` or
-             `(custom | default: <JSON default>)`; the attached
-             `Sel | Value` table lists exactly one `[*]` active row
-             (REQ-019).
+             `(custom | default: <JSON default>)`. Selection parameters
+             attach the `Sel | Value` table listing exactly one `[*]`
+             active row (REQ-019); String parameters attach a `Type |
+             Value` table (DES-089).
     @param section {config.SectionSpec} Owning section descriptor.
     @param param {config.ParamSpec} Parameter schema descriptor.
     @param value {str} Current value token.
     @return {ConfigNode} Parameter node with table detail lines.
+    @satisfies REQ-019 DES-089
     """
     canonical_path = f"{section.token}:{param.token}"
     if value == param.default:
@@ -283,12 +285,18 @@ def _build_print_parameter(
     else:
         status = f"(custom | default: {json.dumps(param.default)})"
     heading = f"{param.token} = {json.dumps(value)} {status}"
+    if param.pattern is not None:
+        table = format_table(
+            ["Type", "Value"], [[param.type_label, json.dumps(value)]]
+        )
+    else:
+        table = format_table(["Sel", "Value"], _selection_rows(param, value))
     return ConfigNode(
         token=param.token,
         canonical_path=canonical_path,
         kind="parameter",
         heading=heading,
-        details=format_table(["Sel", "Value"], _selection_rows(param, value)),
+        details=table,
     )
 
 
@@ -327,41 +335,49 @@ def _build_info_parameter(
     section: config.SectionSpec,
     param: config.ParamSpec,
 ) -> ConfigNode:
-    """@brief Build an `--info` node for one selection parameter.
+    """@brief Build an `--info` node for one parameter.
 
     @details Heading reads `Token - [Type: constraints] description`;
              attached details are the Default line with its restore
              command, a complete shell-valid `Set cmd` using a real
              schema-valid example value, and the `Allowed Values` table
-             (REQ-020).
+             for Selection parameters or the `Type | Constraint` table
+             for String parameters (REQ-020, DES-089).
     @param section {config.SectionSpec} Owning section descriptor.
     @param param {config.ParamSpec} Parameter schema descriptor.
     @return {ConfigNode} Parameter node with documentation details.
+    @satisfies REQ-020 DES-089
     """
     canonical_path = f"{section.token}:{param.token}"
     heading = (
         f"{param.token} - [{param.type_label}: {param.constraints}] "
         f"{param.description}"
     )
-    allowed_rows = [
-        [
-            token,
-            "default" if token == param.default else "",
-            _color_meaning(token),
+    if param.pattern is not None:
+        table_title = "Constraint:"
+        table = format_table(
+            ["Type", "Constraint"], [[param.type_label, param.constraints]]
+        )
+    else:
+        allowed_rows = [
+            [
+                token,
+                "default" if token == param.default else "",
+                _color_meaning(token),
+            ]
+            for token in param.enum
         ]
-        for token in param.enum
-    ]
+        table_title = "Allowed Values:"
+        table = format_table(["Value", "Default", "Meaning"], allowed_rows)
     details = [
         (
             f"Default : {json.dumps(param.default)} (restored via: "
             f"--unset {canonical_path})"
         ),
-        f"Set cmd : --set {canonical_path} {param.default}",
-        "Allowed Values:",
+        f"Set cmd : --set {canonical_path} {param.set_example}",
+        table_title,
     ]
-    details.extend(
-        format_table(["Value", "Default", "Meaning"], allowed_rows)
-    )
+    details.extend(table)
     return ConfigNode(
         token=param.token,
         canonical_path=canonical_path,

@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 ## @file test_enalotto.py
-# @brief HDT unit suite (Generator mode) covering TST-001..TST-036 for
+# @brief HDT unit suite (Generator mode) covering TST-001..TST-044 for
 #        the enalotto CLI, its release workflow, its
 #        repository tooling scripts, and its packaging-artifact contract.
 # @details HDT static-analysis artifact (section 7.1):
@@ -8,7 +8,10 @@
 #            management._management_entry, version_check._parse_version,
 #            version_check._human_timestamp,
 #            version_check._format_report_row, config.section,
-#            config.prune_defaults, colors.notification_colors; L1 =
+#            config.prune_defaults, config.ParamSpec.accepts,
+#            colors.notification_colors, ranking.normalize,
+#            ranking.compute_ranks, ranking.select,
+#            datasets.parse_statistics_table, pushover.build_form; L1 =
 #            management.build_help_text, management.print_help,
 #            management.cmd_upgrade, management.cmd_uninstall,
 #            version_check._read_cache, version_check._write_cache,
@@ -16,11 +19,19 @@
 #            version_check._fetch_latest_pypi_version,
 #            version_check._fetch_latest_github_version,
 #            version_check.run_version_check,
-#            version_check.run_version_report; L2 = core.main.
-#          - External dependencies isolated: network (urlopen mocked),
-#            filesystem ($HOME redirected into tmp_path), process spawn
-#            (subprocess.run mocked), wall clock (tolerance-bounded
-#            assertions on the 3600/86400 second deltas).
+#            version_check.run_version_report, config.validate_config,
+#            config.handle_set, config.handle_get, config.handle_unset,
+#            config_render.handle_print, config_render.handle_info,
+#            datasets.fetch_delay_statistics,
+#            datasets.fetch_frequency_statistics, pushover.send_notification,
+#            execute.load_credentials, execute.cmd_execute; L2 =
+#            core.main.
+#          - External dependencies isolated: network (urlopen mocked,
+#            responses routed by request URL for the statistics pages and
+#            the Pushover endpoint), filesystem ($HOME redirected into
+#            tmp_path), process spawn (subprocess.run mocked), wall clock
+#            (tolerance-bounded assertions on the 3600/86400 second
+#            deltas; the execute local date patched).
 #          - Stale-schema rendering reproducer: `--print` and `--info`
 #            render the schema-shaped tree from a configuration file
 #            persisted by an older schema version (DES-010, TST-008;
@@ -52,6 +63,7 @@
 #       spawns with captured stdio (TST-003, TST-004, TST-033); no
 #       untrusted input reaches any spawned process.
 import email.message
+import io
 import json
 import os
 import re
@@ -61,6 +73,7 @@ import tarfile
 import time
 import tomllib
 import urllib.error
+import urllib.parse
 import zipfile
 from pathlib import Path
 from unittest import mock
@@ -72,7 +85,11 @@ from enalotto import (
     config,
     config_render,
     core,
+    datasets,
+    execute,
     management,
+    pushover,
+    ranking,
     version_check,
 )
 
@@ -88,6 +105,47 @@ EXPECTED_GITHUB_ENDPOINT = (
     "Ogekuri/Enalotto/releases/latest"
 )
 
+## @brief Delay statistics endpoint oracle duplicated from the SRS
+#         (REQ-060).
+EXPECTED_DELAY_ENDPOINT = (
+    "https://www.estrazioninumerilotto.com/"
+    "numeri_ritardatari_superenalotto.php"
+)
+
+## @brief Frequency statistics endpoint oracle duplicated from the SRS
+#         (REQ-061).
+EXPECTED_FREQUENCY_ENDPOINT = (
+    "https://www.estrazioninumerilotto.com/"
+    "frequenze_numeri_superenalotto.php"
+)
+
+## @brief Pushover messages endpoint oracle duplicated from the SRS
+#         (REQ-072).
+EXPECTED_PUSHOVER_ENDPOINT = "https://api.pushover.net/1/messages.json"
+
+## @brief Hardcoded `execute` HTTPS timeout oracle in seconds (CTN-015).
+EXPECTED_EXECUTE_TIMEOUT = 10
+
+## @brief Synthetic schema-valid Pushover credentials (REQ-054); never
+#         real secrets.
+SYNTHETIC_TOKEN = "a" * 30
+SYNTHETIC_USER = "g" + "b" * 29
+
+## @brief Synthetic Pushover credentials with the default priority.
+SYNTHETIC_CREDENTIALS = pushover.Credentials(
+    SYNTHETIC_TOKEN, SYNTHETIC_USER, "0"
+)
+
+## @brief Synthetic Pushover credentials with priority `-2`.
+SYNTHETIC_CREDENTIALS_WITH_PRIORITY_MINUS_TWO = pushover.Credentials(
+    SYNTHETIC_TOKEN, SYNTHETIC_USER, "-2"
+)
+
+## @brief Golden selection of the synthetic ninety-number statistics
+#         fixture (TST-042); derived once from the mandated arithmetic
+#         and frozen as the end-to-end oracle.
+SYNTHETIC_SELECTION = [8, 16, 36, 44, 52, 72, 80]
+
 ## @brief Independent byte-exact help-screen oracle for TST-001 (REQ-001
 #         template with the current version substituted into the `(x.y.z)`
 #         slot; single version source `core.__version__`).
@@ -96,6 +154,8 @@ EXPECTED_HELP_TEXT = (
     f"({core.__version__})\n"
     "\n"
     "Management Commands:\n"
+    "  execute     - Download draw statistics, rank the numbers, and notify"
+    " via Pushover.\n"
     "  --upgrade   - Reinstall enalotto on Linux; print manual"
     " command elsewhere.\n"
     "  --uninstall - Uninstall enalotto on Linux; print manual"
@@ -1428,9 +1488,9 @@ def test_build_script_delegates_prebuild_cleanup_before_any_build_action():
         assert "git reset --hard" not in script_text  # nosec B101
 
 
-EXPECTED_PRINT_TREE_STALE_SCHEMA = 'Application_Configuration - Current configuration\n└── version_check - [Path: version_check] Online version check executed before argument parsing.\n    └── disable-version-check = "no" (default)\n        ╭─────┬───────╮\n        │ Sel │ Value │\n        ╞═════╪═══════╡\n        │ [*] │ "no"  │\n        ├─────┼───────┤\n        │ [ ] │ "yes" │\n        ╰─────┴───────╯'
+EXPECTED_PRINT_TREE_STALE_SCHEMA = 'Application_Configuration - Current configuration\n├── version_check - [Path: version_check] Online version check executed before argument parsing.\n│   └── disable-version-check = "no" (default)\n│       ╭─────┬───────╮\n│       │ Sel │ Value │\n│       ╞═════╪═══════╡\n│       │ [*] │ "no"  │\n│       ├─────┼───────┤\n│       │ [ ] │ "yes" │\n│       ╰─────┴───────╯\n└── pushover - [Path: pushover] Pushover delivery credentials used by the execute command.\n    ├── token = "" (default)\n    │   ╭────────┬───────╮\n    │   │ Type   │ Value │\n    │   ╞════════╪═══════╡\n    │   │ String │ ""    │\n    │   ╰────────┴───────╯\n    ├── user = "" (default)\n    │   ╭────────┬───────╮\n    │   │ Type   │ Value │\n    │   ╞════════╪═══════╡\n    │   │ String │ ""    │\n    │   ╰────────┴───────╯\n    └── priority = "0" (default)\n        ╭─────┬───────╮\n        │ Sel │ Value │\n        ╞═════╪═══════╡\n        │ [ ] │ "-2"  │\n        ├─────┼───────┤\n        │ [ ] │ "-1"  │\n        ├─────┼───────┤\n        │ [*] │ "0"   │\n        ├─────┼───────┤\n        │ [ ] │ "1"   │\n        ╰─────┴───────╯'
 
-EXPECTED_INFO_TREE_STALE_SCHEMA = "Application_Configuration - Configuration schema and command reference\n└── version_check - [Path: version_check] Online version check executed before argument parsing.\n    Full overwrite : --set version_check '{\"disable-version-check\":\"no\"}'\n    Reset block : --unset version_check\n    └── disable-version-check - [Selection: 2 allowed values] Disable the automatic online version check executed before argument parsing; --ver and --version stay active.\n        Default : \"no\" (restored via: --unset version_check:disable-version-check)\n        Set cmd : --set version_check:disable-version-check no\n        Allowed Values:\n        ╭───────┬─────────┬─────────╮\n        │ Value │ Default │ Meaning │\n        ╞═══════╪═════════╪═════════╡\n        │ no    │ default │ -       │\n        ├───────┼─────────┼─────────┤\n        │ yes   │         │ -       │\n        ╰───────┴─────────┴─────────╯"
+EXPECTED_INFO_TREE_STALE_SCHEMA = "Application_Configuration - Configuration schema and command reference\n├── version_check - [Path: version_check] Online version check executed before argument parsing.\n│   Full overwrite : --set version_check '{\"disable-version-check\":\"no\"}'\n│   Reset block : --unset version_check\n│   └── disable-version-check - [Selection: 2 allowed values] Disable the automatic online version check executed before argument parsing; --ver and --version stay active.\n│       Default : \"no\" (restored via: --unset version_check:disable-version-check)\n│       Set cmd : --set version_check:disable-version-check no\n│       Allowed Values:\n│       ╭───────┬─────────┬─────────╮\n│       │ Value │ Default │ Meaning │\n│       ╞═══════╪═════════╪═════════╡\n│       │ no    │ default │ -       │\n│       ├───────┼─────────┼─────────┤\n│       │ yes   │         │ -       │\n│       ╰───────┴─────────┴─────────╯\n└── pushover - [Path: pushover] Pushover delivery credentials used by the execute command.\n    Full overwrite : --set pushover '{\"token\":\"\",\"user\":\"\",\"priority\":\"0\"}'\n    Reset block : --unset pushover\n    ├── token - [String: empty or 30 ASCII alphanumeric characters] Pushover application API token identifying the sending application; empty leaves execute disabled.\n    │   Default : \"\" (restored via: --unset pushover:token)\n    │   Set cmd : --set pushover:token xxxxxxxxxxxxxxxxxxxxxxxxxxxxxx\n    │   Constraint:\n    │   ╭────────┬───────────────────────────────────────────╮\n    │   │ Type   │ Constraint                                │\n    │   ╞════════╪═══════════════════════════════════════════╡\n    │   │ String │ empty or 30 ASCII alphanumeric characters │\n    │   ╰────────┴───────────────────────────────────────────╯\n    ├── user - [String: empty or 30 ASCII alphanumeric characters] Pushover user or group key receiving the execute notification; empty leaves execute disabled.\n    │   Default : \"\" (restored via: --unset pushover:user)\n    │   Set cmd : --set pushover:user xxxxxxxxxxxxxxxxxxxxxxxxxxxxxx\n    │   Constraint:\n    │   ╭────────┬───────────────────────────────────────────╮\n    │   │ Type   │ Constraint                                │\n    │   ╞════════╪═══════════════════════════════════════════╡\n    │   │ String │ empty or 30 ASCII alphanumeric characters │\n    │   ╰────────┴───────────────────────────────────────────╯\n    └── priority - [Selection: 4 allowed values] Pushover message priority of the execute notification; emergency priority 2 is not supported.\n        Default : \"0\" (restored via: --unset pushover:priority)\n        Set cmd : --set pushover:priority 0\n        Allowed Values:\n        ╭───────┬─────────┬─────────╮\n        │ Value │ Default │ Meaning │\n        ╞═══════╪═════════╪═════════╡\n        │ -2    │         │ -       │\n        ├───────┼─────────┼─────────┤\n        │ -1    │         │ -       │\n        ├───────┼─────────┼─────────┤\n        │ 0     │ default │ -       │\n        ├───────┼─────────┼─────────┤\n        │ 1     │         │ -       │\n        ╰───────┴─────────┴─────────╯"
 
 
 def test_print_and_info_render_schema_tree_from_stale_schema_file(
@@ -2163,3 +2223,796 @@ def test_launcher_static_contract_uses_frozen_delegation():
     assert "command -v uv" in text  # nosec B101
     assert "run --frozen --project" in text  # nosec B101
     assert "python -m enalotto" in text  # nosec B101
+
+
+## @brief Hand-computed ranking fixture (TST-040): number -> (current
+#         delay, historical maximum delay).
+RANKING_DELAYS = {1: (10, 20), 2: (20, 30), 3: (0, 40), 4: (5, 25)}
+
+## @brief Hand-computed ranking fixture (TST-040): number -> (total
+#         frequency, recent frequency).
+RANKING_FREQUENCIES = {1: (100, 10), 2: (50, 5), 3: (80, 20), 4: (60, 0)}
+
+## @brief Expected `(delay index, recent-frequency index, delay-gap index,
+#         frequency-gap index, rank)` per number of the hand-computed
+#         fixture, derived from REQ-067, REQ-068, REQ-069, and REQ-070
+#         with integer floor
+#         division.
+EXPECTED_RANKS = {
+    1: (500, 500, 500, 1000, 625),
+    2: (1000, 250, 0, 166, 479),
+    3: (0, 1000, 1000, 0, 250),
+    4: (250, 0, 750, 666, 666),
+}
+
+
+def _synthetic_statistics_rows(kind):
+    """@brief Build the deterministic ninety-number statistics fixture.
+
+    @details Delay rows carry `(current delay, historical maximum)`;
+             frequency rows carry `(total frequency, recent frequency)`;
+             every value derives from the number through fixed modular
+             arithmetic so the fixture is reproducible (TST-041).
+    @param kind {str} `delay` or `frequency`.
+    @return {list[tuple[int, int, int]]} `(number, first, second)` rows.
+    """
+    rows = []
+    for number in range(1, 91):
+        if kind == "delay":
+            rows.append((number, (number * 7) % 50, 50 + (number * 3) % 40))
+        else:
+            rows.append(
+                (number, 200 + (number * 11) % 100, (number * 5) % 20)
+            )
+    return rows
+
+
+def _statistics_html(rows, percentages=False):
+    """@brief Render one synthetic statistics page.
+
+    @details Data rows use `<td>` cells; header and footer text carry
+             non-numeric cells that the parser must ignore; value cells
+             optionally embed `&nbsp;` and parenthesized percentages like
+             the frequency page (REQ-062).
+    @param rows {list[tuple[int, int, int]]} `(number, first, second)`.
+    @param percentages {bool} True decorates value cells with percentages.
+    @return {str} HTML document text.
+    """
+    cells = []
+    for number, first, second in rows:
+        if percentages:
+            first = f"{first}&nbsp;({first / 10:.2f}&nbsp;%)"
+            second = f"{second}&nbsp;({second / 10:.2f}&nbsp;%)"
+        cells.append(
+            f'<tr><td class="numero">{number}</td>'
+            f'<td class="ritardo">{first}</td>'
+            f'<td class="ritardo">{second}</td></tr>'
+        )
+    header = (
+        '<tr><td class="testa">NUMERO</td><td class="testa">VALORE</td>'
+        '<td class="testa">VALORE 100</td></tr>'
+    )
+    return (
+        '<html><head><meta charset="utf-8"></head><body>'
+        "<h1>Statistiche SuperEnalotto</h1>"
+        f'<table class="stats">{header}{"".join(cells)}</table>'
+        "<p>Aggiornato 12 34 56</p></body></html>"
+    )
+
+
+def _mock_urlopen_body_by_url(bodies):
+    """@brief Build a patched `urlopen` serving raw bodies by request URL.
+
+    @param bodies {dict[str, bytes]} Mapping request URL -> response body;
+           the Pushover entry maps to its JSON acceptance body.
+    @return {mock.MagicMock} urlopen stand-in recording every call.
+    @throws {KeyError} On a request URL absent from `bodies` (unexpected
+            endpoint).
+    """
+
+    def _respond(request, timeout):
+        response = mock.MagicMock()
+        response.__enter__.return_value.read.return_value = bodies[
+            request.get_full_url()
+        ]
+        return response
+
+    urlopen = mock.MagicMock()
+    urlopen.side_effect = _respond
+    return urlopen
+
+
+def _pushover_accepted_body():
+    """@brief Build the Pushover JSON acceptance body (`status` 1).
+
+    @return {bytes} Encoded JSON response.
+    """
+    return b'{"status":1,"request":"00000000-0000-0000-0000-000000000000"}'
+
+
+def _execute_bodies(delay_rows=None, frequency_rows=None):
+    """@brief Build the three-endpoint body map of a successful execute run.
+
+    @details Delay and frequency pages derive from the synthetic fixture
+             unless overridden (TST-042, TST-043).
+    @param delay_rows {list[tuple[int, int, int]] | None} Delay rows.
+    @param frequency_rows {list[tuple[int, int, int]] | None} Frequency rows.
+    @return {dict[str, bytes]} Request URL -> response body.
+    """
+    return {
+        EXPECTED_DELAY_ENDPOINT: _statistics_html(
+            delay_rows
+            if delay_rows is not None
+            else _synthetic_statistics_rows("delay")
+        ).encode("utf-8"),
+        EXPECTED_FREQUENCY_ENDPOINT: _statistics_html(
+            frequency_rows
+            if frequency_rows is not None
+            else _synthetic_statistics_rows("frequency"),
+            percentages=True,
+        ).encode("utf-8"),
+        EXPECTED_PUSHOVER_ENDPOINT: _pushover_accepted_body(),
+    }
+
+
+def _configured_pushover_home(home, priority="1"):
+    """@brief Seed the global configuration with synthetic Pushover settings.
+
+    @param home {Path} Isolated home directory.
+    @param priority {str} Priority token to persist.
+    @return {Path} Configuration file path.
+    """
+    return _write_config(
+        home,
+        json.dumps(
+            {
+                "pushover": {
+                    "token": SYNTHETIC_TOKEN,
+                    "user": SYNTHETIC_USER,
+                    "priority": priority,
+                }
+            }
+        )
+        + "\n",
+    )
+
+
+def _pushover_requests(urlopen_mock):
+    """@brief Extract the requests aimed at the Pushover endpoint.
+
+    @param urlopen_mock {mock.MagicMock} Recorded urlopen stand-in.
+    @return {list[urllib.request.Request]} Pushover requests in call order.
+    """
+    return [
+        call.args[0]
+        for call in urlopen_mock.call_args_list
+        if call.args[0].get_full_url() == EXPECTED_PUSHOVER_ENDPOINT
+    ]
+
+
+def test_normalize_min_max_scale_boundaries_and_constant_series():
+    """@brief TST-040 (REQ-067): per-mille normalization with floor division.
+
+    @details UUT: ranking.normalize (L0). expected_output = endpoints map
+            to 0 and 1000, intermediate values floor-divide, a constant
+            series maps every number to 0, and an empty series stays
+            empty; expected_exception = none.
+    """
+    assert ranking.normalize({1: 1, 2: 2, 3: 4}) == {  # nosec B101
+        1: 0,
+        2: 333,
+        3: 1000,
+    }
+    assert ranking.normalize({1: 7, 2: 7}) == {1: 0, 2: 0}  # nosec B101
+    assert ranking.normalize({}) == {}  # nosec B101
+
+
+def test_compute_ranks_matches_hand_computed_indexes():
+    """@brief TST-040 (REQ-067, REQ-068, REQ-069, REQ-070): exact ranks.
+
+    @details UUT: ranking.compute_ranks (L0). expected_output = every
+            number carries the hand-computed delay, recent-frequency,
+            delay-gap, and frequency-gap indexes and the rank derived
+            from the mandated floor-divided mean; keys sorted ascending;
+            expected_exception = none.
+    """
+    ranks = ranking.compute_ranks(RANKING_DELAYS, RANKING_FREQUENCIES)
+    assert list(ranks) == [1, 2, 3, 4]  # nosec B101
+    for number, expected in EXPECTED_RANKS.items():
+        rank = ranks[number]
+        assert (  # nosec B101
+            rank.delay_index,
+            rank.recent_frequency_index,
+            rank.delay_gap_index,
+            rank.frequency_gap_index,
+            rank.value,
+        ) == expected, number
+
+
+def test_compute_ranks_constant_inputs_rank_every_number_equally():
+    """@brief TST-040 boundary (REQ-067): constant inputs never divide by zero.
+
+    @details UUT: ranking.compute_ranks (L0). expected_output = every
+            index 0 and every rank `1000 // 4` for constant series;
+            expected_exception = none.
+    """
+    ranks = ranking.compute_ranks({1: (7, 9), 2: (7, 9)}, {1: (3, 3), 2: (3, 3)})
+    assert [rank.value for rank in ranks.values()] == [250, 250]  # nosec B101
+
+
+def test_compute_ranks_rejects_mismatched_number_sets():
+    """@brief TST-040 error path: mismatched statistics raise ValueError.
+
+    @details UUT: ranking.compute_ranks (L0). expected_output = none;
+            expected_exception = ValueError when the delay and frequency
+            series cover different numbers.
+    """
+    with pytest.raises(ValueError):  # nosec B101
+        ranking.compute_ranks({1: (1, 2)}, {2: (1, 2)})
+
+
+def test_select_keeps_highest_ranks_and_breaks_ties_by_smaller_number():
+    """@brief TST-040 (REQ-071): selection order, size, and tie-break.
+
+    @details UUT: ranking.select (L0). expected_output = the hand-computed
+            fixture yields `[1, 4]` for size 2 and every number ascending
+            for the default size, and two numbers sharing the top rank
+            resolve to the smaller one for size 1; expected_exception =
+            none.
+    """
+    ranks = ranking.compute_ranks(RANKING_DELAYS, RANKING_FREQUENCIES)
+    assert ranking.select(ranks, 2) == [1, 4]  # nosec B101
+    assert ranking.select(ranks) == [1, 2, 3, 4]  # nosec B101
+    tied = ranking.compute_ranks(
+        {1: (9, 20), 2: (9, 20), 3: (5, 10)},
+        {1: (20, 1), 2: (20, 1), 3: (10, 5)},
+    )
+    assert tied[1].value == tied[2].value  # nosec B101
+    assert ranking.select(tied, 1) == [1]  # nosec B101
+
+
+def test_parse_statistics_table_extracts_leading_integers_from_all_rows():
+    """@brief TST-041 (REQ-062): structural parse ignores headers and text.
+
+    @details UUT: datasets.parse_statistics_table (L0). expected_output =
+            the mapping holds ninety numbers keyed ascending with the
+            leading integers of both value cells, ignoring the header
+            row, the footer text, and the parenthesized percentages;
+            expected_exception = none.
+    """
+    rows = _synthetic_statistics_rows("frequency")
+    table = datasets.parse_statistics_table(
+        _statistics_html(rows, percentages=True)
+    )
+    assert list(table) == list(range(1, 91))  # nosec B101
+    assert table == {  # nosec B101
+        number: (first, second) for number, first, second in rows
+    }
+
+
+@pytest.mark.parametrize(
+    "rows, message",
+    [
+        (_synthetic_statistics_rows("delay")[:-1], "lacks numbers [90]"),
+        ([], "lacks numbers"),
+    ],
+    ids=["missing-number", "empty-table"],
+)
+def test_parse_statistics_table_rejects_missing_numbers(rows, message):
+    """@brief TST-043 (REQ-063): incomplete tables raise DatasetError.
+
+    @details UUT: datasets.parse_statistics_table (L0). expected_output =
+            none; expected_exception = DatasetError naming the missing
+            numbers.
+    @param rows {list[tuple[int, int, int]]} Incomplete fixture rows.
+    @param message {str} Expected diagnostic fragment.
+    """
+    with pytest.raises(  # nosec B101
+        datasets.DatasetError, match=re.escape(message)
+    ):
+        datasets.parse_statistics_table(_statistics_html(rows))
+
+
+def test_parse_statistics_table_rejects_non_numeric_value_cell():
+    """@brief TST-043 (REQ-063): a non-numeric value cell raises.
+
+    @details UUT: datasets.parse_statistics_table (L0). expected_output =
+            none; expected_exception = DatasetError naming the number
+            holding the non-numeric cell.
+    """
+    html = _statistics_html(_synthetic_statistics_rows("delay")).replace(
+        "<td class=\"ritardo\">7</td><td class=\"ritardo\">53</td>",
+        "<td class=\"ritardo\">n.d.</td><td class=\"ritardo\">53</td>",
+    )
+    with pytest.raises(  # nosec B101
+        datasets.DatasetError, match=r"non-numeric value cell for number 1"
+    ):
+        datasets.parse_statistics_table(html)
+
+
+def test_fetch_statistics_downloads_parses_and_persists_copies(
+    isolated_home,
+):
+    """@brief TST-041 (REQ-060, REQ-061, REQ-064, REQ-065, REQ-066): acquisition.
+
+    @details UUTs: datasets.fetch_delay_statistics,
+            datasets.fetch_frequency_statistics (L1). expected_output =
+            each hardcoded endpoint is requested once with the 10-second
+            timeout and the `enalotto` user agent, the parsed mapping
+            holds ninety numbers, and both persisted copies under
+            `$HOME/.cache/enalotto/` replace the stale content with one
+            `number;value;value` line per number in ascending order;
+            expected_exception = none.
+    """
+    cache_dir = isolated_home / ".cache" / "enalotto"
+    cache_dir.mkdir(parents=True)
+    for name in (
+        datasets.DELAY_DATASET_FILE_NAME,
+        datasets.FREQUENCY_DATASET_FILE_NAME,
+    ):
+        (cache_dir / name).write_text("stale\n", encoding="utf-8")
+    bodies = {
+        EXPECTED_DELAY_ENDPOINT: _statistics_html(
+            _synthetic_statistics_rows("delay")
+        ).encode("utf-8"),
+        EXPECTED_FREQUENCY_ENDPOINT: _statistics_html(
+            _synthetic_statistics_rows("frequency"), percentages=True
+        ).encode("utf-8"),
+    }
+    urlopen_mock = _mock_urlopen_body_by_url(bodies)
+    with mock.patch.object(
+        datasets.urllib.request, "urlopen", urlopen_mock
+    ):
+        delays = datasets.fetch_delay_statistics()
+        frequencies = datasets.fetch_frequency_statistics()
+    assert datasets.HTTP_TIMEOUT_SECONDS == EXPECTED_EXECUTE_TIMEOUT  # nosec B101
+    requested = [call.args[0] for call in urlopen_mock.call_args_list]
+    assert [request.get_full_url() for request in requested] == [  # nosec B101
+        EXPECTED_DELAY_ENDPOINT,
+        EXPECTED_FREQUENCY_ENDPOINT,
+    ]
+    for call in urlopen_mock.call_args_list:
+        assert call.kwargs["timeout"] == EXPECTED_EXECUTE_TIMEOUT  # nosec B101
+        assert (  # nosec B101
+            call.args[0].get_header("User-agent") == "enalotto"
+        )
+    assert delays == {  # nosec B101
+        number: (first, second)
+        for number, first, second in _synthetic_statistics_rows("delay")
+    }
+    assert frequencies == {  # nosec B101
+        number: (first, second)
+        for number, first, second in _synthetic_statistics_rows("frequency")
+    }
+    for name, kind in (
+        (datasets.DELAY_DATASET_FILE_NAME, "delay"),
+        (datasets.FREQUENCY_DATASET_FILE_NAME, "frequency"),
+    ):
+        expected_lines = [
+            f"{number};{first};{second}"
+            for number, first, second in _synthetic_statistics_rows(kind)
+        ]
+        assert (  # nosec B101
+            (cache_dir / name).read_text(encoding="utf-8").splitlines()
+            == expected_lines
+        ), name
+
+
+def test_fetch_statistics_failure_keeps_previous_copy_untouched(isolated_home):
+    """@brief TST-043 (REQ-063, REQ-066): failed download preserves the copy.
+
+    @details UUT: datasets.fetch_delay_statistics (L1). expected_output =
+            none; expected_exception = DatasetError naming the endpoint,
+            raised from a mocked URLError, while the previously persisted
+            copy stays byte-identical and no temporary file remains.
+    """
+    cache_dir = isolated_home / ".cache" / "enalotto"
+    cache_dir.mkdir(parents=True)
+    previous = cache_dir / datasets.DELAY_DATASET_FILE_NAME
+    previous.write_text("1;2;3\n", encoding="utf-8")
+    with (
+        mock.patch.object(
+            datasets.urllib.request,
+            "urlopen",
+            mock.Mock(side_effect=urllib.error.URLError("connection refused")),
+        ),
+        pytest.raises(datasets.DatasetError, match=r"cannot download"),  # nosec B101
+    ):
+        datasets.fetch_delay_statistics()
+    assert previous.read_text(encoding="utf-8") == "1;2;3\n"  # nosec B101
+    assert [item.name for item in cache_dir.iterdir()] == [  # nosec B101
+        datasets.DELAY_DATASET_FILE_NAME
+    ]
+
+
+def test_build_form_encodes_the_mandated_fields_in_order():
+    """@brief TST-042 (REQ-072): form body carries the five fields verbatim.
+
+    @details UUT: pushover.build_form (L0). expected_output = the decoded
+            `application/x-www-form-urlencoded` body equals the ordered
+            field list `token`, `user`, `title`, `message`, `priority`
+            with text characters transmitted verbatim;
+            expected_exception = none.
+    """
+    body = pushover.build_form(
+        SYNTHETIC_CREDENTIALS_WITH_PRIORITY_MINUS_TWO,
+        "Estrazione del 2026-12-15",
+        "1 2 3",
+    )
+    assert body == (  # nosec B101
+        f"token={SYNTHETIC_TOKEN}&user={SYNTHETIC_USER}"
+        "&title=Estrazione+del+2026-12-15&message=1+2+3&priority=-2"
+    ).encode("ascii")
+    assert urllib.parse.parse_qs(body.decode("ascii")) == {  # nosec B101
+        "token": [SYNTHETIC_TOKEN],
+        "user": [SYNTHETIC_USER],
+        "title": ["Estrazione del 2026-12-15"],
+        "message": ["1 2 3"],
+        "priority": ["-2"],
+    }
+
+
+def test_send_notification_posts_form_and_accepts_status_one():
+    """@brief TST-042 (REQ-072, REQ-074): accepted delivery posts once.
+
+    @details UUT: pushover.send_notification (L1). expected_output = one
+            POST to the Pushover endpoint with the mandated timeout and
+            form body, no exception for `status` 1; expected_exception =
+            none.
+    """
+    urlopen_mock = _mock_urlopen_body_by_url(
+        {EXPECTED_PUSHOVER_ENDPOINT: _pushover_accepted_body()}
+    )
+    with mock.patch.object(pushover.urllib.request, "urlopen", urlopen_mock):
+        pushover.send_notification(
+            SYNTHETIC_CREDENTIALS, "Title", "Message"
+        )
+    urlopen_mock.assert_called_once()
+    request = urlopen_mock.call_args.args[0]
+    assert request.get_full_url() == EXPECTED_PUSHOVER_ENDPOINT  # nosec B101
+    assert request.get_method() == "POST"  # nosec B101
+    assert request.data == pushover.build_form(  # nosec B101
+        SYNTHETIC_CREDENTIALS, "Title", "Message"
+    )
+    assert urlopen_mock.call_args.kwargs["timeout"] == EXPECTED_EXECUTE_TIMEOUT  # nosec B101
+    assert pushover.HTTP_TIMEOUT_SECONDS == EXPECTED_EXECUTE_TIMEOUT  # nosec B101
+
+
+@pytest.mark.parametrize(
+    "body, message",
+    [
+        (
+            (
+                b'{"status":0,"errors":["user identifier is not a valid user"],'
+                b'"request":"x"}'
+            ),
+            "rejected the notification: user identifier is not a valid user",
+        ),
+        (b"not json", "Pushover request failed"),
+        (b'{"errors":[]}', "rejected the notification: unknown reason"),
+    ],
+    ids=["status-zero", "invalid-json", "missing-status"],
+)
+def test_send_notification_rejects_unaccepted_responses(body, message):
+    """@brief TST-043 (REQ-074): non-accepted responses raise PushoverError.
+
+    @details UUT: pushover.send_notification (L1). expected_output =
+            none; expected_exception = PushoverError carrying the reason.
+    @param body {bytes} Mocked Pushover response body.
+    @param message {str} Expected diagnostic fragment.
+    """
+    urlopen_mock = _mock_urlopen_body_by_url(
+        {EXPECTED_PUSHOVER_ENDPOINT: body}
+    )
+    with (
+        mock.patch.object(pushover.urllib.request, "urlopen", urlopen_mock),
+        pytest.raises(pushover.PushoverError, match=message),  # nosec B101
+    ):
+        pushover.send_notification(
+            SYNTHETIC_CREDENTIALS, "Title", "Message"
+        )
+
+
+def test_send_notification_reports_http_error_status_and_errors():
+    """@brief TST-043 (REQ-074): HTTP 400 renders the status and errors.
+
+    @details UUT: pushover.send_notification (L1). expected_output =
+            none; expected_exception = PushoverError naming `HTTP 400`
+            and the JSON `errors` entries of the error body.
+    """
+    error = urllib.error.HTTPError(
+        EXPECTED_PUSHOVER_ENDPOINT,
+        400,
+        "Bad Request",
+        email.message.Message(),
+        io.BytesIO(
+            b'{"status":0,"errors":["application token is invalid"],'
+            b'"request":"x"}'
+        ),
+    )
+    with (
+        mock.patch.object(
+            pushover.urllib.request, "urlopen", mock.Mock(side_effect=error)
+        ),
+        pytest.raises(  # nosec B101
+            pushover.PushoverError,
+            match=r"HTTP 400 application token is invalid",
+        ),
+    ):
+        pushover.send_notification(
+            SYNTHETIC_CREDENTIALS, "Title", "Message"
+        )
+
+
+def test_pushover_parameters_round_trip_and_validate(isolated_home, capsys):
+    """@brief TST-038 (REQ-053..REQ-055, REQ-058): pushover schema contract.
+
+    @details UUTs: config.validate_config, config.handle_set,
+            config.handle_get, config.handle_unset,
+            execute.load_credentials (L1 composed).
+            expected_output = absent entries resolve to the schema
+            defaults, the three parameters round-trip through `--set`,
+            `--get`, and `--unset`, only the non-default delta persists,
+            and malformed credentials exit 1 with an `Error:` stderr
+            diagnostic naming the constraint; expected_exception = none.
+    """
+    credentials = execute.load_credentials()
+    assert credentials == pushover.Credentials("", "", "0")  # nosec B101
+    config.validate_config(
+        {"pushover": {"token": SYNTHETIC_TOKEN, "user": "", "priority": "1"}}
+    )
+    for bad in ("short", "a" * 31, "a" * 29 + "-", " " + "a" * 29):
+        with pytest.raises(config.ConfigError, match="pushover:token"):  # nosec B101
+            config.validate_config({"pushover": {"token": bad}})
+    with pytest.raises(config.ConfigError, match="allowed values"):  # nosec B101
+        config.validate_config({"pushover": {"priority": "2"}})
+
+    assert config.handle_set(  # nosec B101
+        ["--set", "pushover:token", SYNTHETIC_TOKEN]
+    ) == 0
+    assert config.handle_set(  # nosec B101
+        ["--set", "pushover:user", SYNTHETIC_USER]
+    ) == 0
+    assert config.handle_set(["--set", "pushover:priority", "-2"]) == 0  # nosec B101
+    assert capsys.readouterr().out == ""  # nosec B101
+    assert execute.load_credentials() == pushover.Credentials(  # nosec B101
+        SYNTHETIC_TOKEN, SYNTHETIC_USER, "-2"
+    )
+    assert config.handle_get(["--get", "pushover:priority"]) == 0  # nosec B101
+    assert capsys.readouterr().out == '"-2"\n'  # nosec B101
+    assert config.handle_get(["--get", "pushover:token"]) == 0  # nosec B101
+    assert capsys.readouterr().out == json.dumps(SYNTHETIC_TOKEN) + "\n"  # nosec B101
+
+    assert config.handle_set(["--set", "pushover:token", "abc"]) == 1  # nosec B101
+    captured = capsys.readouterr()
+    assert captured.out == ""  # nosec B101
+    assert captured.err.startswith("Error: ")  # nosec B101
+    assert "expected: empty or 30 ASCII alphanumeric characters" in captured.err  # nosec B101
+
+    assert config.handle_set(["--set", "pushover:priority", "0"]) == 0  # nosec B101
+    assert config.handle_unset(["--unset", "pushover"]) == 0  # nosec B101
+    configuration_file = isolated_home / ".config" / "enalotto" / "config.json"
+    assert json.loads(configuration_file.read_text(encoding="utf-8")) == {}  # nosec B101
+    assert execute.load_credentials() == pushover.Credentials(  # nosec B101
+        "", "", "0"
+    )
+
+
+def test_print_and_info_render_pushover_section_through_shared_renderer(
+    isolated_home, capsys,
+):
+    """@brief TST-039 (DES-089, REQ-053): pushover section renders generically.
+
+    @details UUTs: config_render.handle_print, config_render.handle_info
+            (L1 composed). expected_output = both renderings carry the
+            `pushover` section heading with its `[Path: pushover]` tag,
+            the three parameter nodes with edge markers, String parameters
+            documented through `Type | Constraint` tables, and only the
+            mandated glyphs; expected_exception = none.
+    """
+    _configured_pushover_home(isolated_home)
+    assert config_render.handle_print(["--print"]) == 0  # nosec B101
+    assert config_render.handle_info(["--info"]) == 0  # nosec B101
+    out = capsys.readouterr().out
+    assert "pushover - [Path: pushover]" in out  # nosec B101
+    assert 'token = ' + json.dumps(SYNTHETIC_TOKEN) in out  # nosec B101
+    assert 'user = ' + json.dumps(SYNTHETIC_USER) in out  # nosec B101
+    assert 'priority = "1" (custom | default: "0")' in out  # nosec B101
+    assert "token - [String: empty or 30 ASCII alphanumeric characters]" in out  # nosec B101
+    assert "Set cmd : --set pushover:token xxxxxxxxxxxxxxxxxxxxxxxxxxxxxx" in out  # nosec B101
+    assert "│ String │ empty or 30 ASCII alphanumeric characters │" in out  # nosec B101
+    assert "│ Type   │ Value" in out  # nosec B101
+    for line in out.split("\n"):
+        glyphs = {character for character in line if ord(character) > 127}
+        assert glyphs <= set("─│╭╮╰╯├┤┬┴┼═╞╪╡└")  # nosec B101
+
+
+def test_execute_dispatches_after_flags_and_help_wins(
+    isolated_home, capsys
+):
+    """@brief TST-044 (REQ-056, REQ-057): dispatch and help precedence.
+
+    @details UUT: core.main (L2). expected_output = `execute --help`
+            prints the exact help screen listing `execute` first under
+            Management Commands without touching the network, while a
+            bare `execute` reaches the command handler with unset
+            credentials (exit 1, no HTTPS request); expected_exception =
+            none.
+    """
+    with (
+        mock.patch.object(version_check, "run_version_check"),
+        mock.patch.object(execute, "cmd_execute", return_value=0) as cmd_mock,
+        mock.patch.object(
+            datasets.urllib.request, "urlopen"
+        ) as urlopen_mock,
+    ):
+        exit_code = core.main(["execute", "--help"])
+        assert exit_code == 0  # nosec B101
+        assert capsys.readouterr().out == EXPECTED_HELP_TEXT + "\n"  # nosec B101
+        cmd_mock.assert_not_called()
+        assert core.main(["execute"]) == 0  # nosec B101
+    cmd_mock.assert_called_once_with()
+    urlopen_mock.assert_not_called()
+
+
+def test_execute_sends_selection_and_reports_on_stdout(
+    isolated_home, capsys
+):
+    """@brief TST-042 (REQ-072, REQ-073, REQ-075): successful run.
+
+    @details UUT: core.main (L2 composed). expected_output = exit 0, both
+            statistics endpoints and then the Pushover endpoint requested
+            once each with the 10-second timeout, the POST body carrying
+            the configured credentials and priority, the title
+            `Estrazione del 2026-12-15` and the golden selection message,
+            the persisted copies written, and stdout equal to the
+            selection line plus the confirmation line;
+            expected_exception = none.
+    """
+    _configured_pushover_home(isolated_home, priority="1")
+    urlopen_mock = _mock_urlopen_body_by_url(_execute_bodies())
+    with (
+        mock.patch.object(version_check, "run_version_check"),
+        mock.patch.object(
+            datasets.urllib.request, "urlopen", urlopen_mock
+        ),
+        mock.patch.object(pushover.urllib.request, "urlopen", urlopen_mock),
+        mock.patch.object(execute, "_local_date", return_value="2026-12-15"),
+    ):
+        exit_code = core.main(["execute"])
+    assert exit_code == 0  # nosec B101
+    captured = capsys.readouterr()
+    assert captured.err == ""  # nosec B101
+    assert captured.out == (  # nosec B101
+        "Selected numbers: 8 16 36 44 52 72 80\n"
+        "Pushover notification sent.\n"
+    )
+    requested = [call.args[0] for call in urlopen_mock.call_args_list]
+    assert [request.get_full_url() for request in requested] == [  # nosec B101
+        EXPECTED_DELAY_ENDPOINT,
+        EXPECTED_FREQUENCY_ENDPOINT,
+        EXPECTED_PUSHOVER_ENDPOINT,
+    ]
+    for call in urlopen_mock.call_args_list:
+        assert call.kwargs["timeout"] == EXPECTED_EXECUTE_TIMEOUT  # nosec B101
+    notification = requested[2]
+    assert notification.get_method() == "POST"  # nosec B101
+    assert urllib.parse.parse_qs(notification.data.decode("ascii")) == {  # nosec B101
+        "token": [SYNTHETIC_TOKEN],
+        "user": [SYNTHETIC_USER],
+        "title": ["Estrazione del 2026-12-15"],
+        "message": [" ".join(str(number) for number in SYNTHETIC_SELECTION)],
+        "priority": ["1"],
+    }
+    cache_dir = isolated_home / ".cache" / "enalotto"
+    assert (cache_dir / datasets.DELAY_DATASET_FILE_NAME).is_file()  # nosec B101
+    assert (cache_dir / datasets.FREQUENCY_DATASET_FILE_NAME).is_file()  # nosec B101
+
+
+def test_execute_with_unset_credentials_fails_before_any_request(
+    isolated_home, capsys
+):
+    """@brief TST-043 (REQ-059, REQ-076): unset credentials refuse the run.
+
+    @details UUT: core.main (L2 composed). expected_output = with only the
+            token configured, exit 1, one `Error:` stderr diagnostic
+            naming `pushover:user` and its `--set` command but not
+            `pushover:token`, empty stdout, and zero HTTPS requests;
+            expected_exception = none.
+    """
+    _write_config(
+        isolated_home,
+        json.dumps({"pushover": {"token": SYNTHETIC_TOKEN}}) + "\n",
+    )
+    with (
+        mock.patch.object(version_check, "run_version_check"),
+        mock.patch.object(
+            datasets.urllib.request, "urlopen"
+        ) as datasets_urlopen,
+        mock.patch.object(pushover.urllib.request, "urlopen") as pushover_urlopen,
+    ):
+        exit_code = core.main(["execute"])
+    captured = capsys.readouterr()
+    assert exit_code == 1  # nosec B101
+    assert captured.out == ""  # nosec B101
+    assert captured.err.startswith("Error: unset Pushover credentials: pushover:user")  # nosec B101
+    assert "--set pushover:user <USER>" in captured.err  # nosec B101
+    assert "pushover:token" not in captured.err  # nosec B101
+    datasets_urlopen.assert_not_called()
+    pushover_urlopen.assert_not_called()
+
+
+@pytest.mark.parametrize(
+    "scenario, diagnostic",
+    [
+        ("download-failure", "cannot download"),
+        ("incomplete-table", "lacks numbers [90]"),
+    ],
+    ids=["download-failure", "incomplete-table"],
+)
+def test_execute_acquisition_failure_sends_nothing(
+    isolated_home, capsys, scenario, diagnostic
+):
+    """@brief TST-043 (REQ-063, REQ-076): acquisition failures abort early.
+
+    @details UUT: core.main (L2 composed). expected_output = exit 1, one
+            `Error:` stderr diagnostic carrying the scenario fragment,
+            empty stdout, and no Pushover request; expected_exception =
+            none.
+    @param scenario {str} `download-failure` or `incomplete-table`.
+    @param diagnostic {str} Expected stderr fragment.
+    """
+    _configured_pushover_home(isolated_home)
+    bodies = _execute_bodies(
+        delay_rows=_synthetic_statistics_rows("delay")[:-1]
+    )
+    urlopen_mock = _mock_urlopen_body_by_url(bodies)
+    if scenario == "download-failure":
+        urlopen_mock.side_effect = urllib.error.URLError("connection refused")
+    with (
+        mock.patch.object(version_check, "run_version_check"),
+        mock.patch.object(
+            datasets.urllib.request, "urlopen", urlopen_mock
+        ),
+        mock.patch.object(pushover.urllib.request, "urlopen", urlopen_mock),
+    ):
+        exit_code = core.main(["execute"])
+    captured = capsys.readouterr()
+    assert exit_code == 1  # nosec B101
+    assert captured.out == ""  # nosec B101
+    assert captured.err.startswith("Error: ") and diagnostic in captured.err  # nosec B101
+    assert _pushover_requests(urlopen_mock) == []  # nosec B101
+
+
+def test_execute_rejected_notification_prints_no_selection(isolated_home, capsys):
+    """@brief TST-043 (REQ-074, REQ-076): rejected delivery exits 1 silently.
+
+    @details UUT: core.main (L2 composed). expected_output = with Pushover
+            answering `status` 0, exit 1, one `Error:` stderr diagnostic
+            carrying the rejection reason, empty stdout, and no persisted
+            notification confirmation; expected_exception = none.
+    """
+    _configured_pushover_home(isolated_home)
+    bodies = _execute_bodies()
+    bodies[EXPECTED_PUSHOVER_ENDPOINT] = (
+        b'{"status":0,"errors":["user identifier is not a valid user"],'
+        b'"request":"x"}'
+    )
+    urlopen_mock = _mock_urlopen_body_by_url(bodies)
+    with (
+        mock.patch.object(version_check, "run_version_check"),
+        mock.patch.object(
+            datasets.urllib.request, "urlopen", urlopen_mock
+        ),
+        mock.patch.object(pushover.urllib.request, "urlopen", urlopen_mock),
+        mock.patch.object(execute, "_local_date", return_value="2026-12-15"),
+    ):
+        exit_code = core.main(["execute"])
+    captured = capsys.readouterr()
+    assert exit_code == 1  # nosec B101
+    assert captured.out == ""  # nosec B101
+    assert captured.err == (  # nosec B101
+        "Error: Pushover rejected the notification: "
+        "user identifier is not a valid user\n"
+    )
+    assert len(_pushover_requests(urlopen_mock)) == 1  # nosec B101

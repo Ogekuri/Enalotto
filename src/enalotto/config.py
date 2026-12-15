@@ -8,7 +8,11 @@
 #          config.json`. Version-check transport parameters (endpoint,
 #          timeout, idle-delays) stay hardcoded (CTN-008) and are not part
 #          of the schema; the automatic-check enable/disable switch is
-#          schema state (REQ-042). The persisted file holds exclusively
+#          schema state (REQ-042), and the `pushover` section holds the
+#          Pushover delivery credentials and priority (REQ-053). The
+#          schema defines Selection parameters (enum-membership
+#          constraint) and String parameters (regular-expression
+#          constraint, DES-089). The persisted file holds exclusively
 #          non-default entries (REQ-049): writes prune default-equal
 #          parameters and emptied sections (REQ-050, REQ-051) and
 #          schema-known entries absent from the file resolve to their
@@ -18,6 +22,7 @@
 #          (REQ-023).
 import json
 import os
+import re
 import sys
 import tempfile
 from dataclasses import dataclass
@@ -50,16 +55,53 @@ class ParamSpec:
     description: str
     ## @brief Schema default value restored by `--unset` (REQ-018).
     default: str
-    ## @brief Ordered allowed values for Selection parameters.
+    ## @brief Ordered allowed values for Selection parameters; empty for
+    ##        String parameters.
     enum: tuple[str, ...]
+    ## @brief Full-match regular-expression constraint of String
+    ##        parameters; None for Selection parameters.
+    pattern: re.Pattern[str] | None = None
+    ## @brief Human-readable constraint text of String parameters.
+    constraint: str = ""
+    ## @brief Schema-valid example value rendered in `--info`; empty
+    ##        falls back to the default.
+    example: str = ""
 
     @property
     def constraints(self) -> str:
         """@brief Constraints fragment rendered after the type label.
 
-        @return {str} Constraint summary, e.g. `7 allowed values`.
+        @return {str} `N allowed values` for Selection parameters; the
+                constraint text for String parameters.
         """
+        if self.pattern is not None:
+            return self.constraint
         return f"{len(self.enum)} allowed values"
+
+    def accepts(self, value: str) -> bool:
+        """@brief Report whether a value satisfies the parameter constraint.
+
+        @details Selection parameters accept exactly one enum token
+                 (REQ-042); String parameters accept values fully
+                 matching the regular-expression constraint, which
+                 includes the empty schema default when the constraint
+                 admits it (REQ-054, DES-089).
+        @param value {str} Candidate value.
+        @return {bool} True when the value is valid for the parameter.
+        @satisfies DES-089 REQ-054
+        """
+        if self.pattern is not None:
+            return self.pattern.fullmatch(value) is not None
+        return value in self.enum
+
+    @property
+    def set_example(self) -> str:
+        """@brief Resolve the schema-valid example rendered in `--info`.
+
+        @return {str} Example value: the declared example when present,
+                otherwise the schema default.
+        """
+        return self.example or self.default
 
 
 @dataclass(frozen=True)
@@ -104,14 +146,41 @@ _DISABLE_VERSION_CHECK_ENABLED_VALUE: str = "yes"
 ## @brief Schema default keeping the automatic online check enabled.
 _DISABLE_VERSION_CHECK_DEFAULT_VALUE: str = "no"
 
+## @brief Canonical token of the Pushover delivery schema section.
+_PUSHOVER_SECTION_TOKEN: str = "pushover"
+## @brief Canonical token of the Pushover application API token parameter.
+_PUSHOVER_TOKEN_PARAM_TOKEN: str = "token"
+## @brief Canonical token of the Pushover user (or group) key parameter.
+_PUSHOVER_USER_PARAM_TOKEN: str = "user"
+## @brief Canonical token of the Pushover message priority parameter.
+_PUSHOVER_PRIORITY_PARAM_TOKEN: str = "priority"
+## @brief Type label of free-text String parameters constrained by a
+#        regular expression (DES-089).
+_STRING_TYPE_LABEL = "String"
+## @brief Constraint of the Pushover credentials: empty (unset) or exactly
+#        30 ASCII alphanumeric characters (REQ-054).
+_PUSHOVER_KEY_PATTERN = re.compile(r"(?:[A-Za-z0-9]{30})?")
+## @brief Human-readable constraint text of the Pushover credentials.
+_PUSHOVER_KEY_CONSTRAINT: str = "empty or 30 ASCII alphanumeric characters"
+## @brief Schema-valid example credential rendered in `--info`.
+_PUSHOVER_KEY_EXAMPLE: str = "x" * 30
+## @brief Ordered allowed Pushover priorities; emergency priority `2` is
+#        excluded because it requires additional delivery parameters
+#        (REQ-055, A-16).
+_PUSHOVER_PRIORITY_ENUM: tuple[str, ...] = ("-2", "-1", "0", "1")
+## @brief Schema default Pushover priority (`0`, normal).
+_PUSHOVER_PRIORITY_DEFAULT_VALUE: str = "0"
+
 
 ## @brief Canonical configuration schema (DES-010).
 # @details Insertion order defines canonical display order. The schema
 #          defines the `version_check` section holding the
-#          `disable-version-check` Selection switch (REQ-042); transport
-#          parameters stay hardcoded constants (CTN-008) and notification
-#          colors stay hardcoded in the embedded internal color JSON of
-#          `colors.py` (REQ-040).
+#          `disable-version-check` Selection switch (REQ-042) and the
+#          `pushover` section holding the `token` and `user` String
+#          credentials plus the `priority` Selection parameter
+#          (REQ-053..REQ-055); transport parameters stay hardcoded
+#          constants (CTN-008) and notification colors stay hardcoded in
+#          the embedded internal color JSON of `colors.py` (REQ-040).
 SCHEMA: tuple[SectionSpec, ...] = (
     SectionSpec(
         token=_VERSION_CHECK_SECTION_TOKEN,
@@ -127,6 +196,48 @@ SCHEMA: tuple[SectionSpec, ...] = (
                 ),
                 default=_DISABLE_VERSION_CHECK_DEFAULT_VALUE,
                 enum=_DISABLE_VERSION_CHECK_ENUM,
+            ),
+        ),
+    ),
+    SectionSpec(
+        token=_PUSHOVER_SECTION_TOKEN,
+        description="Pushover delivery credentials used by the execute command.",
+        params=(
+            ParamSpec(
+                token=_PUSHOVER_TOKEN_PARAM_TOKEN,
+                type_label=_STRING_TYPE_LABEL,
+                description=(
+                    "Pushover application API token identifying the sending"
+                    " application; empty leaves execute disabled."
+                ),
+                default="",
+                enum=(),
+                pattern=_PUSHOVER_KEY_PATTERN,
+                constraint=_PUSHOVER_KEY_CONSTRAINT,
+                example=_PUSHOVER_KEY_EXAMPLE,
+            ),
+            ParamSpec(
+                token=_PUSHOVER_USER_PARAM_TOKEN,
+                type_label=_STRING_TYPE_LABEL,
+                description=(
+                    "Pushover user or group key receiving the execute"
+                    " notification; empty leaves execute disabled."
+                ),
+                default="",
+                enum=(),
+                pattern=_PUSHOVER_KEY_PATTERN,
+                constraint=_PUSHOVER_KEY_CONSTRAINT,
+                example=_PUSHOVER_KEY_EXAMPLE,
+            ),
+            ParamSpec(
+                token=_PUSHOVER_PRIORITY_PARAM_TOKEN,
+                type_label="Selection",
+                description=(
+                    "Pushover message priority of the execute notification;"
+                    " emergency priority 2 is not supported."
+                ),
+                default=_PUSHOVER_PRIORITY_DEFAULT_VALUE,
+                enum=_PUSHOVER_PRIORITY_ENUM,
             ),
         ),
     ),
@@ -228,19 +339,21 @@ def validate_config(payload: Any) -> None:
     @details Strict subset validation (REQ-052): JSON object root; every
              present section key must be a schema-known token; every
              present section value must be a JSON object whose keys are
-             schema-known parameter tokens and whose values are strings
-             within the parameter enum. Schema-known entries absent from
-             the payload resolve to their defaults elsewhere (REQ-052);
-             the payload never enumerates defaults because the persisted
-             form holds only non-default entries (REQ-049). Raises
-             without mutation; callers reject the operation on error.
+             schema-known parameter tokens and whose string values satisfy
+             the parameter constraint: enum membership for Selection
+             parameters (REQ-042) and full regular-expression match for
+             String parameters (REQ-054, DES-089). Schema-known entries
+             absent from the payload resolve to their defaults elsewhere
+             (REQ-052); the payload never enumerates defaults because the
+             persisted form holds only non-default entries (REQ-049).
+             Raises without mutation; callers reject the operation on
+             error.
     @param payload {Any} Parsed JSON configuration payload.
     @return {None}
     @throws {ConfigError} On root-type mismatch, unknown section or
-            parameter keys, non-object section values, or
-            enum-membership mismatch; the message names the offending
-            path.
-    @satisfies REQ-049 REQ-052
+            parameter keys, non-object section values, or constraint
+            mismatch; the message names the offending path.
+    @satisfies REQ-049 REQ-052 REQ-054 DES-089
     """
     if not isinstance(payload, dict):
         raise ConfigError(
@@ -270,15 +383,27 @@ def validate_config(payload: Any) -> None:
             )
         for token, value in branch.items():
             param = known_params[token]
-            if not isinstance(value, str) or value not in param.enum:
+            if not isinstance(value, str) or not param.accepts(value):
                 raise ConfigError(
                     f"invalid value for {section.token}:{token}: "
-                    f"{value!r}; allowed values: {', '.join(param.enum)}"
+                    f"{value!r}; {_expected_values(param)}"
                 )
 
 
-def atomic_write_json(path: Path, payload: dict[str, Any]) -> None:
-    """@brief Persist a validated payload atomically (DES-014).
+def _expected_values(param: ParamSpec) -> str:
+    """@brief Render the accepted-value hint of one parameter.
+
+    @param param {ParamSpec} Parameter descriptor.
+    @return {str} `allowed values: ...` for Selection parameters;
+            `expected: <constraint>` for String parameters.
+    """
+    if param.pattern is not None:
+        return f"expected: {param.constraint}"
+    return f"allowed values: {', '.join(param.enum)}"
+
+
+def atomic_write_text(path: Path, text: str) -> None:
+    """@brief Persist a UTF-8 text payload atomically (DES-014).
 
     @details Writes a same-directory temporary file, flushes and fsyncs
              it, preserves the prior target file mode, atomically replaces
@@ -286,15 +411,13 @@ def atomic_write_json(path: Path, payload: dict[str, Any]) -> None:
              directory where the platform supports it. The prior valid
              file survives any failure before the replace; on failure the
              temporary file is removed.
-    @param path {Path} Target configuration file path.
-    @param payload {dict[str, Any]} Schema-validated payload to store.
+    @param path {Path} Target file path.
+    @param text {str} Exact text content to store.
     @return {None}
     @throws {ConfigError} When directory creation or the write/replace
             sequence fails; the original file stays untouched.
-    @post On success the file holds exactly the serialized payload with
-          two-space indentation and a trailing newline.
+    @satisfies DES-014 REQ-066
     """
-    text = json.dumps(payload, indent=2) + "\n"
     try:
         path.parent.mkdir(parents=True, exist_ok=True)
         prior_mode = (
@@ -329,6 +452,22 @@ def atomic_write_json(path: Path, payload: dict[str, Any]) -> None:
             os.close(directory_fd)
     except OSError:
         pass
+
+
+def atomic_write_json(path: Path, payload: dict[str, Any]) -> None:
+    """@brief Persist a validated payload atomically (DES-014).
+
+    @details Serializes the payload with two-space indentation and a
+             trailing newline, then delegates to `atomic_write_text`.
+    @param path {Path} Target configuration file path.
+    @param payload {dict[str, Any]} Schema-validated payload to store.
+    @return {None}
+    @throws {ConfigError} When the write/replace sequence fails; the
+            original file stays untouched.
+    @post On success the file holds exactly the serialized payload.
+    @satisfies DES-014
+    """
+    atomic_write_text(path, json.dumps(payload, indent=2) + "\n")
 
 
 def ensure_bootstrapped() -> None:
@@ -541,19 +680,22 @@ def get_value(payload: dict[str, Any], segments: tuple[str, ...]) -> Any:
 def parse_value(spec: ParamSpec, raw: str) -> str:
     """@brief Parse a raw CLI operand into the schema type of `spec`.
 
-    @details Selection parameters accept exactly one enum token; JSON
-             quoting is not stripped, so quoted input is rejected
-             (REQ-017 typed parsing before write).
+    @details Selection parameters accept exactly one enum token; String
+             parameters accept exactly one operand fully matching the
+             regular-expression constraint (DES-089); JSON quoting is
+             not stripped, so quoted input is rejected (REQ-017 typed
+             parsing before write).
     @param spec {ParamSpec} Target parameter descriptor.
     @param raw {str} Raw operand string from the CLI.
-    @return {str} Validated enum token.
-    @throws {ConfigError} When `raw` is not an allowed value; the message
-            enumerates valid values.
+    @return {str} Validated parameter value.
+    @throws {ConfigError} When `raw` violates the parameter constraint;
+            the message enumerates the accepted values or constraint.
+    @satisfies REQ-017 REQ-054 DES-089
     """
-    if raw not in spec.enum:
+    if not spec.accepts(raw):
         raise ConfigError(
-            f"invalid value for {spec.token}: {raw!r}; allowed values: "
-            f"{', '.join(spec.enum)}"
+            f"invalid value for {spec.token}: {raw!r}; "
+            f"{_expected_values(spec)}"
         )
     return raw
 
