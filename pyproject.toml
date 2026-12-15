@@ -3,9 +3,9 @@ requires = ["setuptools>=77.0.0", "build>=1.0.0"]
 build-backend = "setuptools.build_meta"
 
 [project]
-name = "githubtemplateastraluv"
+name = "enalotto"
 version = "0.1.3"
-description = "GitHub template for Astral-UV app."
+description = "Dummy Enalotto Application."
 readme = "README.md"
 requires-python = ">=3.11"
 license = "GPL-3.0-only"
@@ -30,12 +30,12 @@ dependencies = [
 dev = ["pytest"]
 
 [project.urls]
-Homepage = "https://github.com/Ogekuri/GitHub-Template-AstralUV"
-Repository = "https://github.com/Ogekuri/GitHub-Template-AstralUV"
+Homepage = "https://github.com/Ogekuri/Ogekuri/Enalotto"
+Repository = "https://github.com/Ogekuri/Ogekuri/Enalotto"
 
 [project.scripts]
-githubtemplateastraluv = "githubtemplateastraluv.__main__:main"
-templateastraluv = "githubtemplateastraluv.__main__:main"
+enalotto = "enalotto.__main__:main"
+lotto = "enalotto.__main__:main"
 
 [tool.setuptools]
 package-dir = {"" = "src"}
@@ -43,7 +43,7 @@ include-package-data = true
 
 [tool.setuptools.packages.find]
 where = ["src"]
-include = ["githubtemplateastraluv", "githubtemplateastraluv.*"]
+include = ["enalotto", "enalotto.*"]
 
 [tool.setuptools.package-data]
-githubtemplateastraluv = ["*.py"]
+enalotto = ["*.py"]

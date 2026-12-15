@@ -10,7 +10,7 @@
 > * **No Support or Feature Requests:** Please **do not** open issues, bug reports, or feature requests. They will not be addressed or accepted at this stage of development.
 > * **No Warranty:** This software is provided **"AS IS"**, without warranty of any kind, express or implied. You may use it strictly for **testing and evaluation purposes** at your own sole risk.
 
-# githubtemplateastraluv / templateastraluv (0.1.3)
+# enalotto / lotto (0.1.3)
 
 TODO: Once you have renamed the template using scripts/rename-me.sh, update and complete this README.md following the TODO instructions.
 
@@ -24,7 +24,7 @@ TODO: Update the badges and descriptions in this section to reflect the final ap
   <img src="https://img.shields.io/endpoint?url=https://raw.githubusercontent.com/astral-sh/uv/main/assets/badge/v0.json" alt="uv">
 </p>
 <p align="center">
-<strong>GitHub template for Astral-UV apps published on PyPI.</strong><br> A Python CLI application shipped as an Astral uv/uvx-installable tool with PyPI OIDC Trusted Publishing release automation. It provides management commands for upgrade, uninstall, and version reporting; an automatic new-version check throttled by an idle-time cache; self-upgrade from PyPI, with forced full reinstallation via <code>--force</code> or from the GitHub <code>develop</code> branch head via <code>--develop</code>; a dual-source version report (installed / PyPI / GitHub); and a JSON configuration CLI (<code>version_check:disable-version-check</code>) with schema validation and atomic persistence.
+<strong>Dummy Enalotto Applications published on PyPI.</strong><br> A Python CLI application shipped as an Astral uv/uvx-installable tool with PyPI OIDC Trusted Publishing release automation. It provides management commands for upgrade, uninstall, and version reporting; an automatic new-version check throttled by an idle-time cache; self-upgrade from PyPI, with forced full reinstallation via <code>--force</code> or from the GitHub <code>develop</code> branch head via <code>--develop</code>; a dual-source version report (installed / PyPI / GitHub); and a JSON configuration CLI (<code>version_check:disable-version-check</code>) with schema validation and atomic persistence.
 </p>
 
 <p align="center">
@@ -39,7 +39,7 @@ TODO: Update the badges and descriptions in this section to reflect the final ap
 
 TODO: Complete this section with a brief, easy-to-read paragraph. It must contain a bulleted list summarizing the main features of the application that provide the greatest value to the user.
 
-- **Published on PyPI**: install with `uv tool install githubtemplateastraluv`, or run on-the-fly with `uvx githubtemplateastraluv`.
+- **Published on PyPI**: install with `uv tool install enalotto`, or run on-the-fly with `uvx enalotto`.
 - **Dual-source version report** (`--ver` / `--version`): installed, latest PyPI, and latest GitHub versions in aligned columns.
 - **Automatic new-version check** before every run, throttled by an idle-time cache so no redundant network calls are made.
 - **Self-upgrade** from PyPI (`--upgrade`), with forced full re-download (`--force`) or from the GitHub `develop` branch head (`--develop`).
@@ -55,7 +55,7 @@ TODO: Complete this section with a paragraph with the information needed for the
 1. **Install** the tool from PyPI:
 
    ```bash
-   uv tool install githubtemplateastraluv
+   uv tool install enalotto
    ```
 
 2. **Configure** — optional: the application works out of the box with sensible defaults (bright green availability notes, bright red error notes). Customization is described in the [User's Guide](#users-guide).
@@ -63,8 +63,8 @@ TODO: Complete this section with a paragraph with the information needed for the
 3. **Execute**:
 
    ```bash
-   githubtemplateastraluv --help
-   githubtemplateastraluv --ver
+   enalotto --help
+   enalotto --ver
    ```
 
 # Requirements
@@ -85,14 +85,14 @@ TODO: Complete this section with a description of detail in depth the installati
 ## Install from PyPI (primary method)
 
 ```bash
-uv tool install githubtemplateastraluv
+uv tool install enalotto
 ```
 
 Upgrade and uninstall:
 
 ```bash
-githubtemplateastraluv --upgrade
-uv tool uninstall githubtemplateastraluv
+enalotto --upgrade
+uv tool uninstall enalotto
 ```
 
 ## Live execution with uvx (alternative method)
@@ -100,24 +100,24 @@ uv tool uninstall githubtemplateastraluv
 Run directly from PyPI without a prior installation:
 
 ```bash
-uvx githubtemplateastraluv
-uvx githubtemplateastraluv --ver
+uvx enalotto
+uvx enalotto --ver
 ```
 
 ## Install and upgrade from GitHub (non-primary development channel)
 
-A dedicated, non-primary distribution channel hosts intermediate and test releases on GitHub: `https://github.com/Ogekuri/GitHub-Template-AstralUV`.
+A dedicated, non-primary distribution channel hosts intermediate and test releases on GitHub: `https://github.com/Ogekuri/Ogekuri/Enalotto`.
 
 ```bash
 # Install from the GitHub develop branch head
-uv tool install githubtemplateastraluv --reinstall --from git+https://github.com/Ogekuri/GitHub-Template-AstralUV.git@develop
+uv tool install enalotto --reinstall --from git+https://github.com/Ogekuri/Ogekuri/Enalotto.git@develop
 
 # Upgrade to the GitHub develop branch head
-githubtemplateastraluv --upgrade --develop
+enalotto --upgrade --develop
 
 # Forced full re-download and reinstallation variants
-githubtemplateastraluv --upgrade --force
-githubtemplateastraluv --upgrade --develop --force
+enalotto --upgrade --force
+enalotto --upgrade --develop --force
 ```
 
 `--upgrade --develop` always installs the head of the GitHub `develop` branch. The `--ver` report shows the GitHub release channel in the `Latest @ GitHub` row.
@@ -125,23 +125,23 @@ githubtemplateastraluv --upgrade --develop --force
 ## Run locally from the repository
 
 ```bash
-./scripts/githubtemplateastraluv.sh --help
+./scripts/enalotto.sh --help
 ```
 
-The launcher resolves the repository root and delegates to `uv run --frozen --project <root> python -m githubtemplateastraluv`.
+The launcher resolves the repository root and delegates to `uv run --frozen --project <root> python -m enalotto`.
 
 ## Command reference
 
 The full help screen (printed by `--help` or by running the tool with no arguments):
 
 ```text
-Usage: githubtemplateastraluv [command] [options] (0.1.3)
+Usage: enalotto [command] [options] (0.1.3)
 
 Management Commands:
-  --upgrade   - Reinstall githubtemplateastraluv on Linux; print manual command elsewhere.
-  --uninstall - Uninstall githubtemplateastraluv on Linux; print manual command elsewhere.
-  --ver       - Print the githubtemplateastraluv version.
-  --version   - Print the githubtemplateastraluv version.
+  --upgrade   - Reinstall enalotto on Linux; print manual command elsewhere.
+  --uninstall - Uninstall enalotto on Linux; print manual command elsewhere.
+  --ver       - Print the enalotto version.
+  --version   - Print the enalotto version.
   --help      - Print the full help screen.
 
 Configuration Commands:
@@ -173,26 +173,26 @@ A failed source prints `unknown (<reason>)` in place of the version, with a brig
 
 | Command | Executed command |
 | --- | --- |
-| `--upgrade` | `uv tool install githubtemplateastraluv --reinstall --refresh` |
-| `--upgrade --force` | `uv tool install githubtemplateastraluv --force --reinstall --refresh` |
-| `--upgrade --develop` | `uv tool install githubtemplateastraluv --reinstall --from git+https://github.com/Ogekuri/GitHub-Template-AstralUV.git@develop` |
-| `--upgrade --develop --force` | `uv tool install githubtemplateastraluv --force --reinstall --refresh --from git+https://github.com/Ogekuri/GitHub-Template-AstralUV.git@develop` |
+| `--upgrade` | `uv tool install enalotto --reinstall --refresh` |
+| `--upgrade --force` | `uv tool install enalotto --force --reinstall --refresh` |
+| `--upgrade --develop` | `uv tool install enalotto --reinstall --from git+https://github.com/Ogekuri/Ogekuri/Enalotto.git@develop` |
+| `--upgrade --develop --force` | `uv tool install enalotto --force --reinstall --refresh --from git+https://github.com/Ogekuri/Ogekuri/Enalotto.git@develop` |
 
 On non-Linux operating systems nothing is executed: the tool prints a warning and the matching manual command from the table. `--develop` and `--force` are accepted exclusively as `--upgrade` modifiers; any other combination falls back to the normal dispatch behavior.
 
 ### `--uninstall` (Linux)
 
 ```bash
-githubtemplateastraluv --uninstall
+enalotto --uninstall
 ```
 
-Executes `uv tool uninstall githubtemplateastraluv` on Linux; on any other platform it prints a warning and the manual command `uv tool uninstall githubtemplateastraluv`.
+Executes `uv tool uninstall enalotto` on Linux; on any other platform it prints a warning and the manual command `uv tool uninstall enalotto`.
 
 ## Configuration
 
 ### Configuration file
 
-The global configuration lives at `$HOME/.config/githubtemplateastraluv/config.json`. It is created as an empty JSON object on the first configuration command, contains only the entries that differ from the schema defaults, and every update is validated against the schema and persisted atomically (the previous file is preserved if any step fails).
+The global configuration lives at `$HOME/.config/enalotto/config.json`. It is created as an empty JSON object on the first configuration command, contains only the entries that differ from the schema defaults, and every update is validated against the schema and persisted atomically (the previous file is preserved if any step fails).
 
 ### Configuration commands
 
@@ -210,14 +210,14 @@ Configuration paths are case-sensitive, colon-separated canonical tokens (`Secti
 Examples:
 
 ```bash
-githubtemplateastraluv --print
-githubtemplateastraluv --info
-githubtemplateastraluv --print-raw
+enalotto --print
+enalotto --info
+enalotto --print-raw
 
 # Read, change, and restore the automatic version-check switch.
-githubtemplateastraluv --get version_check:disable-version-check
-githubtemplateastraluv --set version_check:disable-version-check yes
-githubtemplateastraluv --unset version_check:disable-version-check
+enalotto --get version_check:disable-version-check
+enalotto --set version_check:disable-version-check yes
+enalotto --unset version_check:disable-version-check
 ```
 
 On any configuration failure the tool exits with code `1`, prints a diagnostic on stderr, and emits nothing on stdout.
@@ -241,16 +241,16 @@ TODO: Complete this section with all information that cannot be placed in the ot
 
 On every invocation the tool runs an online new-version check **before** argument parsing. The check is throttled by an idle-time cache:
 
-- Cache file: `$HOME/.cache/githubtemplateastraluv/check_version_idle-time.json`.
-- The HTTPS request to `https://pypi.org/pypi/githubtemplateastraluv/json` runs only when the cache file is absent or the cached idle-time has elapsed (2-second timeout).
+- Cache file: `$HOME/.cache/enalotto/check_version_idle-time.json`.
+- The HTTPS request to `https://pypi.org/pypi/enalotto/json` runs only when the cache file is absent or the cached idle-time has elapsed (2-second timeout).
 - A successful check refreshes the cache with a 3600-second idle-delay; a failed check (HTTP 429, 503, timeout, network error) reports a bright red error note and backs off with an 86400-second idle-delay.
-- `--ver` and `--version` bypass the gate and always query both sources (PyPI JSON API and `https://api.github.com/repos/Ogekuri/GitHub-Template-AstralUV/releases/latest`), regardless of the `disable-version-check` value.
+- `--ver` and `--version` bypass the gate and always query both sources (PyPI JSON API and `https://api.github.com/repos/Ogekuri/Ogekuri/Enalotto/releases/latest`), regardless of the `disable-version-check` value.
 
 ## Repository tooling scripts
 
 | Script | Purpose |
 | --- | --- |
-| `scripts/githubtemplateastraluv.sh` | Local-run launcher delegating to `uv run --project <root> python -m githubtemplateastraluv`. |
+| `scripts/enalotto.sh` | Local-run launcher delegating to `uv run --project <root> python -m enalotto`. |
 | `scripts/build.sh` | Release packager: cleans the generated state, removes stale `dist/*.tar.gz`/`dist/*.whl`, builds `uv run --frozen --with build python -m build`, and verifies the produced sdist and wheel. |
 | `scripts/clean.sh` | Removes every repository-internal execution-generated artifact and restores the canonical startup state. |
 | `scripts/pre-release-check.sh` | Fail-fast release verification (syntax, compileall, pytest, out-of-tree build, artifact validation) with baseline-guarded cleanup. |
@@ -271,7 +271,7 @@ For every canonical version tag `vX.Y.Z` the release workflow (`.github/workflow
 
 ## Using this repository as a template
 
-This repository doubles as the GitHub template [`Ogekuri/GitHub-Template-AstralUV`](https://github.com/Ogekuri/GitHub-Template-AstralUV) for new Astral-UV applications. Template initialization extracts a skeleton bundle into the working directory and resolves seven keywords (`%AUTHOR%`, `%DESCRIPTION%`, `%PROGRAM%`, `%SHORTNAME%`, `%SRCDIR%`, `%OWNER%`, `%REPOSITORY%`) across the repository files, then renames the skeleton script and package directories to the substituted names. The full procedure is specified in `usereq/docs/REQUIREMENTS.md`.
+This repository doubles as the GitHub template [`Ogekuri/Ogekuri/Enalotto`](https://github.com/Ogekuri/Ogekuri/Enalotto) for new Astral-UV applications. Template initialization extracts a skeleton bundle into the working directory and resolves seven keywords (`%AUTHOR%`, `%DESCRIPTION%`, `%PROGRAM%`, `%SHORTNAME%`, `%SRCDIR%`, `%OWNER%`, `%REPOSITORY%`) across the repository files, then renames the skeleton script and package directories to the substituted names. The full procedure is specified in `usereq/docs/REQUIREMENTS.md`.
 
 ## Development and testing
 

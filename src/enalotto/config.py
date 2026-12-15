@@ -4,7 +4,7 @@
 #        atomic JSON persistence, path resolution, and CLI handlers.
 # @details Single source of truth driving parsing, validation, defaults,
 #          path discovery, and configuration output (DES-010). State
-#          persists as JSON at `$HOME/.config/githubtemplateastraluv/
+#          persists as JSON at `$HOME/.config/enalotto/
 #          config.json`. Version-check transport parameters (endpoint,
 #          timeout, idle-delays) stay hardcoded (CTN-008) and are not part
 #          of the schema; the automatic-check enable/disable switch is
@@ -27,7 +27,7 @@ from typing import Any
 ## @brief Global configuration directory segments relative to `$HOME`.
 _CONFIG_DIR_SEGMENTS: tuple[str, ...] = (
     ".config",
-    "githubtemplateastraluv",
+    "enalotto",
 )
 
 ## @brief Global configuration JSON file name.

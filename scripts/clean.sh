@@ -5,7 +5,7 @@
 
 #/**
 # * @file clean.sh
-# * @brief Execution-artifact cleaner for githubtemplateastraluv.
+# * @brief Execution-artifact cleaner for enalotto.
 # * @details Removes every repository-internal execution-generated
 # *          temporary artifact: bytecode caches (`__pycache__/`), package
 # *          build metadata (`*.egg-info/`), tool caches (`.pytest_cache/`,

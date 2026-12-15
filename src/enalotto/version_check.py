@@ -18,17 +18,17 @@ import urllib.request
 from pathlib import Path
 from typing import Any
 
-from githubtemplateastraluv import colors
+from enalotto import colors
 
 ## @brief PyPI JSON API endpoint returning latest published version
 #        metadata (REQ-009, REQ-028).
-_PYPI_JSON_ENDPOINT = "https://pypi.org/pypi/githubtemplateastraluv/json"
+_PYPI_JSON_ENDPOINT = "https://pypi.org/pypi/enalotto/json"
 ## @brief GitHub API endpoint returning latest release metadata; source of
 #        the report `Latest @ GitHub` row (REQ-029) and of the
 #        `--upgrade --develop` download (REQ-032).
 _GITHUB_RELEASES_ENDPOINT = (
     "https://api.github.com/repos/Ogekuri/"
-    "GitHub-Template-AstralUV/releases/latest"
+    "Ogekuri/Enalotto/releases/latest"
 )
 ## @brief HTTP(S) request timeout in seconds, hardcoded (CTN-006).
 _HTTP_TIMEOUT_SECONDS = 2
@@ -39,7 +39,7 @@ _IDLE_DELAY_FAILURE_SECONDS = 86400
 ## @brief Cache file location relative to `$HOME` (DES-007).
 _CACHE_RELATIVE_PATH = (
     ".cache",
-    "githubtemplateastraluv",
+    "enalotto",
     "check_version_idle-time.json",
 )
 ## @brief ANSI SGR reset suffix closing colored notifications.

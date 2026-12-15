@@ -5,7 +5,7 @@
 
 #/**
 # * @file build.sh
-# * @brief Reproducible release-packaging builder for githubtemplateastraluv.
+# * @brief Reproducible release-packaging builder for enalotto.
 # * @details Validates the mandatory toolchain, restores the canonical
 # *          pre-build startup state by delegating to `scripts/clean.sh`,
 # *          removes every stale generated distribution artifact from

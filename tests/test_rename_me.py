@@ -47,11 +47,11 @@ TEMP_ROOT: Path = REPO_ROOT / "temp"
 #         independent from the implementation constants.
 SOURCE_STRINGS: tuple[str, ...] = (
     "Francesco Rolando",
-    "GitHub template for Astral-UV app",
-    "githubtemplateastraluv",
-    "templateastraluv",
+    "Dummy Enalotto Application",
+    "enalotto",
+    "lotto",
     "Ogekuri",
-    "GitHub-Template-AstralUV",
+    "Ogekuri/Enalotto",
 )
 
 ## @brief Optional-parameter source strings preserved on omission (DES-063).

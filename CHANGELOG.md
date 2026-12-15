@@ -1,6 +1,6 @@
 # Changelog
 
-## [0.1.3](https://github.com/Ogekuri/GitHub-Template-AstralUV/compare/v0.1.0..v0.1.3) - 2026-12-09
+## [0.1.3](https://github.com/Ogekuri/Ogekuri/Enalotto/compare/v0.1.0..v0.1.3) - 2026-12-09
 ### ⛰️  Features
 - Add static check on scripts/pre-release-check.sh script.
 
@@ -21,8 +21,8 @@
   Clean every pre-existing ruff 0.17.6 finding across the test suite
   (SIM117, PLW1510, ISC004, FLY002, PLR0402, I001, FURB188, EXE001) with
   behavior preserved: 'uv run pytest -q' stays at 70 passed / 0 failed.
-  Finalize the launcher rename delta: scripts/templateastraluv.sh becomes
-  scripts/githubtemplateastraluv.sh bound to the long-name CLI module
+  Finalize the launcher rename delta: scripts/lotto.sh becomes
+  scripts/enalotto.sh bound to the long-name CLI module
   (DES-076, PRJ-002, CTN-012, CTN-013); SRS updates PRJ-002, CTN-003,
   CTN-012, CTN-013, TST-029 and new DES-076; rename-me.sh gains the
   launcher-instantiation note (CTN-014); WORKFLOW.md launcher paths and
@@ -44,7 +44,7 @@
   REQUIREMENTS.md updated (1.2 scope note, DES-069, DES-082..084,
   TST-037); WORKFLOW.md PROC:rename-tooling and edge 18 updated.
 
-## [0.1.0](https://github.com/Ogekuri/GitHub-Template-AstralUV/releases/tag/v0.1.0) - 2026-11-30
+## [0.1.0](https://github.com/Ogekuri/Ogekuri/Enalotto/releases/tag/v0.1.0) - 2026-11-30
 ### ⛰️  Features
 - add TODO and line-wrap mandates, unwrap README paragraphs [useReq] *(README)*
   Add mandatory SRS requirements DES-070..DES-073 for README.md: every top-level chapter MUST begin with a TODO completion note, and prose MUST NOT be hard-wrapped across source lines. Unwrap all README.md paragraph, list-item, blockquote, and inline-HTML continuations onto single lines, preserving every TODO note, table row, command argv, code fence, and HTML badge element unchanged.
@@ -81,7 +81,7 @@
   Implement the SRS end-to-end from the extracted skeleton:
   Initialize repo: skell.tgz extraction, keyword substitution,
   scripts/src renames (CTN-001..004).
-  Add githubtemplateastraluv package: core dispatch, management
+  Add enalotto package: core dispatch, management
   commands, idle-time cached version check (REQ-001..015).
   Packaging: console entry points, frozen-lock consistency, gitignore
   usereq/ tracking (DES-001..003).
@@ -143,7 +143,7 @@
   for every program-generated table; full pytest suite passes (70 tests).
 - --upgrade reinstalls from PyPI lifting receipt pins [useReq] *(management)*
   REQ-003: plain --upgrade on Linux now executes 'uv tool install
-  githubtemplateastraluv --reinstall --refresh', replacing the uv receipt
+  enalotto --reinstall --refresh', replacing the uv receipt
   so an exact version pin lifts to the PyPI latest version (uv tool
   upgrade no-ops on pinned receipts).
   REQ-037: only --force stays exclusive to the forced --upgrade variants.
@@ -158,8 +158,8 @@
   tests: cover delta-only persistence, default resolution of absent
   entries, and empty-object bootstrap (TST-035, TST-036).
   README: document the delta-only configuration file content.
-- deploy templateastraluv short-name executable alongside long name [useReq] *(packaging)*
-  DES-003 now mandates exactly two console-script entry points: githubtemplateastraluv (long name) and templateastraluv (short name), both bound to githubtemplateastraluv.__main__:main so uv tool install deploys the identical CLI dispatch under both names (REQ-048, A-11). TST-031 updated to the dual entry-point contract; test_pyproject_declares_dual_entry_points replaces the single-entry-point assertion. Full suite green: 67 passed.
+- deploy lotto short-name executable alongside long name [useReq] *(packaging)*
+  DES-003 now mandates exactly two console-script entry points: enalotto (long name) and lotto (short name), both bound to enalotto.__main__:main so uv tool install deploys the identical CLI dispatch under both names (REQ-048, A-11). TST-031 updated to the dual entry-point contract; test_pyproject_declares_dual_entry_points replaces the single-entry-point assertion. Full suite green: 67 passed.
 - install --upgrade --develop from GitHub develop branch [useReq] *(management)*
   REQ-032/REQ-036 now mandate the develop branch head via git+...AstralUV.git@develop. UPGRADE_DEVELOP_COMMAND and UPGRADE_DEVELOP_FORCE_COMMAND updated accordingly; README command rows and version-report docstrings aligned (DES-019, DES-059); exact-argv test assertions updated (TST-003, TST-014, TST-032).
 - harden version check, docs, packaging and template tooling [useReq] *(core)*
@@ -168,12 +168,12 @@
 - Upgrade uv.lock file. *(config)*
 - BREAKING CHANGE: upgrade installed tool via uv tool upgrade [useReq] *(cli)*
   REQ-003: non-forced --upgrade runs 'uv tool upgrade
-  githubtemplateastraluv', replacing an already-installed tool.
+  enalotto', replacing an already-installed tool.
   REQ-032: develop variant runs 'uv tool install --reinstall --from
   git+...' because 'uv tool upgrade' rejects --from.
   REQ-037 relaxed: forcing triple stays exclusive to --force variants.; REQ-034 unchanged: --dev alias stays removed.; Tests pin the literal REQ-003/REQ-032 argv strings (TST-003/TST-014).
 - BREAKING CHANGE: remove configurable notification colors, embed hardcoded color JSON [useReq] *(config)*
-  REQ-024/REQ-025 removed: the Notifications section leaves the configuration schema and every canonical path is now rejected (REQ-022). REQ-026 rewritten; REQ-040/REQ-041 added: all colors live in the embedded internal JSON COLOR_CONFIG_JSON of the new src/githubtemplateastraluv/colors.py (bright_green/bright_red assignments plus the 7-token ANSI palette). version_check now consumes colors.notification_colors; config.load_tolerant and config.notification_colors are removed. TST-008, TST-010, TST-011 updated for the schema-empty configuration; README rewritten accordingly. Verification: uv run pytest -> 44 passed; req-static-check clean; schema-empty CLI smoke test (print/get/print-raw) verified.
+  REQ-024/REQ-025 removed: the Notifications section leaves the configuration schema and every canonical path is now rejected (REQ-022). REQ-026 rewritten; REQ-040/REQ-041 added: all colors live in the embedded internal JSON COLOR_CONFIG_JSON of the new src/enalotto/colors.py (bright_green/bright_red assignments plus the 7-token ANSI palette). version_check now consumes colors.notification_colors; config.load_tolerant and config.notification_colors are removed. TST-008, TST-010, TST-011 updated for the schema-empty configuration; README rewritten accordingly. Verification: uv run pytest -> 44 passed; req-static-check clean; schema-empty CLI smoke test (print/get/print-raw) verified.
 - document all implemented commands in inline help and docs [useReq] *(help)*
   REQ-001 help template now lists a Configuration Commands section with --get, --set, --unset, --print, --info, --print-raw and fixes the --help entry; the Commands: ... placeholder is removed (A-02). New REQ-039 mandates exhaustive command enumeration in --help; TST-001 verifies REQ-001 and REQ-039 through the byte-exact help oracle. README command reference plus generated REFERENCES.md and WORKFLOW.md updated. Verification: uv run pytest -> 44 passed; req-static-check clean.
 - render config tables with rounded borders and double header separator [useReq] *(config-render)*
@@ -243,8 +243,8 @@
 
 # History
 
-- \[0.1.0\]: https://github.com/Ogekuri/GitHub-Template-AstralUV/releases/tag/v0.1.0
-- \[0.1.3\]: https://github.com/Ogekuri/GitHub-Template-AstralUV/releases/tag/v0.1.3
+- \[0.1.0\]: https://github.com/Ogekuri/Ogekuri/Enalotto/releases/tag/v0.1.0
+- \[0.1.3\]: https://github.com/Ogekuri/Ogekuri/Enalotto/releases/tag/v0.1.3
 
-[0.1.0]: https://github.com/Ogekuri/GitHub-Template-AstralUV/releases/tag/v0.1.0
-[0.1.3]: https://github.com/Ogekuri/GitHub-Template-AstralUV/compare/v0.1.0..v0.1.3
+[0.1.0]: https://github.com/Ogekuri/Ogekuri/Enalotto/releases/tag/v0.1.0
+[0.1.3]: https://github.com/Ogekuri/Ogekuri/Enalotto/compare/v0.1.0..v0.1.3

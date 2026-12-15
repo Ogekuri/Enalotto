@@ -5,7 +5,7 @@
 
 #/**
 # * @file pre-release-check.sh
-# * @brief Authoritative release-readiness verifier for githubtemplateastraluv.
+# * @brief Authoritative release-readiness verifier for enalotto.
 # * @details Executes, fail-fast, every check applicable to this project:
 # *          toolchain validation, tracked shell-script syntax validation
 # *          (`bash -n`, plus ShellCheck when installed), Python bytecode

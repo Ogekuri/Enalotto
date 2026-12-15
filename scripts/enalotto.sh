@@ -77,10 +77,10 @@ fi
 ###############################################################################
 ## @brief Delegate CLI execution to Astral uv runtime.
 ## @details Executes `uv run --frozen --project <BASE_DIR> python -m
-##          githubtemplateastraluv` and forwards all user CLI arguments
+##          enalotto` and forwards all user CLI arguments
 ##          unchanged. `--frozen` pins the locked dependency set so the
 ##          tracked `uv.lock` is never rewritten. No `.venv` bootstrap,
 ##          activation, or pip installation logic is used.
 ## @satisfies PRJ-002 CTN-013
 ###############################################################################
-exec "${UV_TOOL}" run --frozen --project "${BASE_DIR}" python -m githubtemplateastraluv "$@"
+exec "${UV_TOOL}" run --frozen --project "${BASE_DIR}" python -m enalotto "$@"

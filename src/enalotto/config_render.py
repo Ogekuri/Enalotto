@@ -15,7 +15,7 @@ import unicodedata
 from dataclasses import dataclass, field
 from typing import Any
 
-from githubtemplateastraluv import colors, config
+from enalotto import colors, config
 
 ## @brief Ancestor continuation segment: vertical bar plus three spaces.
 _PREFIX_CONTINUE = "│   "

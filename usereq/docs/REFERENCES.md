@@ -2,7 +2,7 @@
 ```
 .
 └── src
-    ├── githubtemplateastraluv
+    ├── enalotto
     │   ├── __init__.py
     │   ├── __main__.py
     │   ├── colors.py
@@ -11,37 +11,37 @@
     │   ├── core.py
     │   ├── management.py
     │   └── version_check.py
-    └── templateastraluv
+    └── lotto
         ├── __init__.py
         ├── __main__.py
         └── core.py
 ```
 
 # __init__.py | Python | 18L | 0 symbols | 1 imports | 12 comments
-> Path: `src/githubtemplateastraluv/__init__.py`
+> Path: `src/enalotto/__init__.py`
 
 ## Imports
 ```
-from githubtemplateastraluv.core import main
+from enalotto.core import main
 ```
 
 
 ---
 
 # __main__.py | Python | 14L | 0 symbols | 2 imports | 8 comments
-> Path: `src/githubtemplateastraluv/__main__.py`
+> Path: `src/enalotto/__main__.py`
 
 ## Imports
 ```
 import sys
-from githubtemplateastraluv.core import main
+from enalotto.core import main
 ```
 
 
 ---
 
 # colors.py | Python | 67L | 2 symbols | 2 imports | 27 comments
-> Path: `src/githubtemplateastraluv/colors.py`
+> Path: `src/enalotto/colors.py`
 
 ## Imports
 ```
@@ -70,7 +70,7 @@ from typing import Any
 ---
 
 # config.py | Python | 811L | 28 symbols | 7 imports | 69 comments
-> Path: `src/githubtemplateastraluv/config.py`
+> Path: `src/enalotto/config.py`
 
 ## Imports
 ```
@@ -327,7 +327,7 @@ message embeds schema-valid usage examples.
 ---
 
 # config_render.py | Python | 505L | 18 symbols | 6 imports | 42 comments
-> Path: `src/githubtemplateastraluv/config_render.py`
+> Path: `src/enalotto/config_render.py`
 
 ## Imports
 ```
@@ -336,7 +336,7 @@ import sys
 import unicodedata
 from dataclasses import dataclass, field
 from typing import Any
-from githubtemplateastraluv import colors, config
+from enalotto import colors, config
 ```
 
 ## Definitions
@@ -513,12 +513,12 @@ followed by its real descendants, without invented ancestors
 ---
 
 # core.py | Python | 83L | 1 symbols | 2 imports | 11 comments
-> Path: `src/githubtemplateastraluv/core.py`
+> Path: `src/enalotto/core.py`
 
 ## Imports
 ```
 import sys
-from githubtemplateastraluv import (
+from enalotto import (
 ```
 
 ## Definitions
@@ -539,7 +539,7 @@ from githubtemplateastraluv import (
 ---
 
 # management.py | Python | 282L | 13 symbols | 2 imports | 51 comments
-> Path: `src/githubtemplateastraluv/management.py`
+> Path: `src/enalotto/management.py`
 
 ## Imports
 ```
@@ -549,13 +549,13 @@ import sys
 
 ## Definitions
 
-- var `PROGRAM_NAME = "githubtemplateastraluv"` (L12)
+- var `PROGRAM_NAME = "enalotto"` (L12)
 - @brief Canonical program name used across help text and uv commands.
 - var `UPGRADE_COMMAND = [` (L22)
 - var `UPGRADE_FORCE_COMMAND = [` (L38)
 - var `UPGRADE_DEVELOP_COMMAND = [` (L57)
 - var `UPGRADE_DEVELOP_FORCE_COMMAND = [` (L74)
-- var `UNINSTALL_COMMAND = ["uv", "tool", "uninstall", "githubtemplateastraluv"]` (L90)
+- var `UNINSTALL_COMMAND = ["uv", "tool", "uninstall", "enalotto"]` (L90)
 ### fn `def is_linux() -> bool` (L96-107)
 - @brief Flag column width keeping management help lines aligned.
 - @brief Report whether the current operating system is Linux.
@@ -626,7 +626,7 @@ import sys
 ---
 
 # version_check.py | Python | 416L | 14 symbols | 8 imports | 46 comments
-> Path: `src/githubtemplateastraluv/version_check.py`
+> Path: `src/enalotto/version_check.py`
 
 ## Imports
 ```
@@ -637,7 +637,7 @@ import urllib.error
 import urllib.request
 from pathlib import Path
 from typing import Any
-from githubtemplateastraluv import colors
+from enalotto import colors
 ```
 
 ## Definitions
@@ -781,7 +781,7 @@ or `now_epoch >= idle_time_epoch`; otherwise it stays closed.
 ---
 
 # __init__.py | Python | 13L | 0 symbols | 1 imports | 7 comments
-> Path: `src/templateastraluv/__init__.py`
+> Path: `src/lotto/__init__.py`
 
 ## Imports
 ```
@@ -792,7 +792,7 @@ from .core import main
 ---
 
 # __main__.py | Python | 11L | 0 symbols | 2 imports | 5 comments
-> Path: `src/templateastraluv/__main__.py`
+> Path: `src/lotto/__main__.py`
 
 ## Imports
 ```
@@ -804,15 +804,15 @@ from .core import main
 ---
 
 # core.py | Python | 15L | 1 symbols | 0 imports | 5 comments
-> Path: `src/templateastraluv/core.py`
+> Path: `src/lotto/core.py`
 
 ## Definitions
 
 ### fn `def main() -> int` (L7-15)
-- @brief Core command dispatch and githubtemplateastraluv CLI runtime orchestration.
+- @brief Core command dispatch and enalotto CLI runtime orchestration.
 - @brief Scaffold dispatcher placeholder of the renamed skeleton copy.
 - @details Provides command routing, repository diagnostics, changelog/version workflows, and process wrappers.
-- @details Keeps the skeleton schema imports (`from .core import main`) resolvable; the distributed CLI implementation lives in `src/githubtemplateastraluv/`.
+- @details Keeps the skeleton schema imports (`from .core import main`) resolvable; the distributed CLI implementation lives in `src/enalotto/`.
 - @return {int} Always 0.
 
 ## Symbol Index

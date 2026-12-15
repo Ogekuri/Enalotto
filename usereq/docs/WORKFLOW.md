@@ -1,4 +1,4 @@
-# githubtemplateastraluv Runtime Workflow
+# enalotto Runtime Workflow
 
 Runtime model derived from static analysis of `src/` only. Declaration file
 paths only; no line numbers. Process IDs are stable.
@@ -7,10 +7,10 @@ paths only; no line numbers. Process IDs are stable.
 
 | ID | Type | Parent process | Role | Entrypoint symbol(s) | Defining file(s) |
 | --- | --- | --- | --- | --- | --- |
-| `PROC:launcher` | process | none (user shell) | Local-run wrapper resolving the project root, validating `uv`, and delegating to the frozen uv runtime | `scripts/githubtemplateastraluv.sh` (bash top-level execution) | `scripts/githubtemplateastraluv.sh` |
-| `PROC:uv-runtime` | process | `PROC:launcher` | Transient uv process that resolves/creates the project virtual environment and launches the CLI | uv CLI argv: `run --frozen --project <BASE_DIR> python -m githubtemplateastraluv` | `scripts/githubtemplateastraluv.sh` |
-| `PROC:main` | process | `PROC:uv-runtime` (via launcher) or user interpreter | CLI application process: gated version check plus management-command and configuration-CLI dispatch | `githubtemplateastraluv.__main__:main` (bound to both the `githubtemplateastraluv` and `templateastraluv` console scripts); module guard `python -m githubtemplateastraluv` | `src/githubtemplateastraluv/__main__.py`, `src/githubtemplateastraluv/core.py`, `src/githubtemplateastraluv/config.py`, `src/githubtemplateastraluv/config_render.py`, `src/githubtemplateastraluv/colors.py` |
-| `PROC:uv-tool-manage` | process | `PROC:main` | Transient child process executing `uv tool install --reinstall --refresh` (PyPI reinstallation lifting receipt pins), `uv tool install --reinstall` (develop), `uv tool install` (forced variants), or `uv tool uninstall` (Linux only) | uv CLI argv from `UPGRADE_COMMAND` / `UPGRADE_FORCE_COMMAND` / `UPGRADE_DEVELOP_COMMAND` / `UPGRADE_DEVELOP_FORCE_COMMAND` / `UNINSTALL_COMMAND` | `src/githubtemplateastraluv/management.py` |
+| `PROC:launcher` | process | none (user shell) | Local-run wrapper resolving the project root, validating `uv`, and delegating to the frozen uv runtime | `scripts/enalotto.sh` (bash top-level execution) | `scripts/enalotto.sh` |
+| `PROC:uv-runtime` | process | `PROC:launcher` | Transient uv process that resolves/creates the project virtual environment and launches the CLI | uv CLI argv: `run --frozen --project <BASE_DIR> python -m enalotto` | `scripts/enalotto.sh` |
+| `PROC:main` | process | `PROC:uv-runtime` (via launcher) or user interpreter | CLI application process: gated version check plus management-command and configuration-CLI dispatch | `enalotto.__main__:main` (bound to both the `enalotto` and `lotto` console scripts); module guard `python -m enalotto` | `src/enalotto/__main__.py`, `src/enalotto/core.py`, `src/enalotto/config.py`, `src/enalotto/config_render.py`, `src/enalotto/colors.py` |
+| `PROC:uv-tool-manage` | process | `PROC:main` | Transient child process executing `uv tool install --reinstall --refresh` (PyPI reinstallation lifting receipt pins), `uv tool install --reinstall` (develop), `uv tool install` (forced variants), or `uv tool uninstall` (Linux only) | uv CLI argv from `UPGRADE_COMMAND` / `UPGRADE_FORCE_COMMAND` / `UPGRADE_DEVELOP_COMMAND` / `UPGRADE_DEVELOP_FORCE_COMMAND` / `UNINSTALL_COMMAND` | `src/enalotto/management.py` |
 | `PROC:build-tooling` | process | none (user shell) | Release-packaging wrapper validating the toolchain, restoring the clean startup state via `scripts/clean.sh`, pruning stale generated artifacts, and delegating the build | `scripts/build.sh` (bash top-level execution) | `scripts/build.sh` |
 | `PROC:clean-tooling` | process | `PROC:build-tooling` (delegated) or user shell | Repository cleanup wrapper removing execution-generated caches, bytecode, package metadata, tool caches, build intermediates, the uv virtual environment, and coverage data while preserving `dist/` | `scripts/clean.sh` (bash top-level execution) | `scripts/clean.sh` |
 | `PROC:uv-build-runtime` | process | `PROC:build-tooling` | Transient uv process that syncs the locked environment and runs the PEP 517 build backend to produce sdist and wheel into `dist/` | uv CLI argv: `run --frozen --with build python -m build` | `scripts/build.sh` |
@@ -28,10 +28,10 @@ detected.
 
 ### PROC:launcher
 
-- Entrypoint(s): bash interpreter executing `scripts/githubtemplateastraluv.sh`
+- Entrypoint(s): bash interpreter executing `scripts/enalotto.sh`
   top-level statements.
 - Lifecycle/trigger: starts on user invocation of
-  `scripts/githubtemplateastraluv.sh`; resolves the absolute script path, derives
+  `scripts/enalotto.sh`; resolves the absolute script path, derives
   the base and project root directories, rejects execution when the base
   directory differs from the git root, validates `uv` availability
   (non-zero exit with a diagnostic when missing), then replaces itself
@@ -46,7 +46,7 @@ detected.
 ### PROC:uv-runtime
 
 - Entrypoint(s): `uv run --project <BASE_DIR> python -m
-  githubtemplateastraluv`.
+  enalotto`.
 - Lifecycle/trigger: starts when `PROC:launcher` execs uv; resolves or
   creates the project virtual environment, then spawns `PROC:main`;
   blocks until the CLI process ends and exits with its status.
@@ -56,10 +56,10 @@ detected.
 
 ### PROC:main
 
-- Entrypoint(s): console-script entries `githubtemplateastraluv` (long
-  name) and `templateastraluv` (short name), both bound to
-  `githubtemplateastraluv.__main__:main`, and the module guard in
-  `src/githubtemplateastraluv/__main__.py`
+- Entrypoint(s): console-script entries `enalotto` (long
+  name) and `lotto` (short name), both bound to
+  `enalotto.__main__:main`, and the module guard in
+  `src/enalotto/__main__.py`
   (`sys.exit(main())`).
 - Lifecycle/trigger: starts on CLI invocation; runs the gated
   online version check before dispatch unless the configuration
@@ -74,227 +74,227 @@ detected.
   and terminates through `sys.exit` with the dispatcher return code.
 - Internal Call-Trace Tree (internal functions only, call order):
   - `main(...)`: disable-switch evaluation, gated check, then command
-    dispatch [`src/githubtemplateastraluv/core.py`]
+    dispatch [`src/enalotto/core.py`]
     - `config.version_check_disabled(...)`: tolerant disable-switch
       reader for the automatic check (REQ-042..REQ-044; absent,
       unreadable, malformed, or non-object configuration keeps the
-      check enabled) [`src/githubtemplateastraluv/config.py`]
+      check enabled) [`src/enalotto/config.py`]
       - `config.load_display(...)`: schema-shaped display-view loader
-        [`src/githubtemplateastraluv/config.py`]
+        [`src/enalotto/config.py`]
         - `config._read_payload(...)`: read and parse the configuration
-          JSON document [`src/githubtemplateastraluv/config.py`]
+          JSON document [`src/enalotto/config.py`]
     - `version_check.run_version_check(...)`: online check orchestration
       (skipped when the disable switch is enabled)
-      [`src/githubtemplateastraluv/version_check.py`]
+      [`src/enalotto/version_check.py`]
       - `colors.notification_colors(...)`: hardcoded ANSI prefixes from
         the embedded internal color JSON
-        [`src/githubtemplateastraluv/colors.py`]
+        [`src/enalotto/colors.py`]
       - `version_check._cache_path(...)`: resolve cache file path from
-        `$HOME` [`src/githubtemplateastraluv/version_check.py`]
+        `$HOME` [`src/enalotto/version_check.py`]
       - `version_check._read_cache(...)`: load idle-time cache JSON
-        [`src/githubtemplateastraluv/version_check.py`]
+        [`src/enalotto/version_check.py`]
       - `version_check._gate_allows_request(...)`: idle-time request gate
-        [`src/githubtemplateastraluv/version_check.py`]
+        [`src/enalotto/version_check.py`]
       - `version_check._fetch_latest_pypi_version(...)`: HTTPS GET of
         the latest PyPI version
-        [`src/githubtemplateastraluv/version_check.py`]
+        [`src/enalotto/version_check.py`]
       - `version_check._parse_version(...)`: tolerant dotted-version
         compare key built from leading-integer components
-        [`src/githubtemplateastraluv/version_check.py`]
+        [`src/enalotto/version_check.py`]
       - `version_check._report_failure(...)`: configured-color failure
         note plus 86400 s backoff cache
-        [`src/githubtemplateastraluv/version_check.py`]
+        [`src/enalotto/version_check.py`]
         - `version_check._print_colored(...)`: ANSI-colored stdout print
-          [`src/githubtemplateastraluv/version_check.py`]
+          [`src/enalotto/version_check.py`]
         - `version_check._write_cache(...)`: persist four-field cache
           (best effort, REQ-046)
-          [`src/githubtemplateastraluv/version_check.py`]
+          [`src/enalotto/version_check.py`]
           - `version_check._human_timestamp(...)`: UTC ISO-8601 rendering
-            [`src/githubtemplateastraluv/version_check.py`]
+            [`src/enalotto/version_check.py`]
       - `version_check._print_colored(...)`: configured-color availability
-        note [`src/githubtemplateastraluv/version_check.py`]
+        note [`src/enalotto/version_check.py`]
       - `version_check._write_cache(...)`: 3600 s refresh cache
         (best effort, REQ-046)
-        [`src/githubtemplateastraluv/version_check.py`]
+        [`src/enalotto/version_check.py`]
         - `version_check._human_timestamp(...)`
-          [`src/githubtemplateastraluv/version_check.py`]
+          [`src/enalotto/version_check.py`]
     - `version_check.run_version_report(...)`: forced dual-source version
       report for `--ver` / `--version`; gate, cache-file reads, and the
       disable switch all bypassed (REQ-045)
-      [`src/githubtemplateastraluv/version_check.py`]
+      [`src/enalotto/version_check.py`]
       - `colors.notification_colors(...)`: hardcoded ANSI prefixes from
         the embedded internal color JSON (same node as under
-        `run_version_check`) [`src/githubtemplateastraluv/colors.py`]
+        `run_version_check`) [`src/enalotto/colors.py`]
       - `version_check._fetch_latest_pypi_version(...)`: HTTPS GET of
         the latest PyPI version
-        [`src/githubtemplateastraluv/version_check.py`]
+        [`src/enalotto/version_check.py`]
       - `version_check._fetch_latest_github_version(...)`: HTTPS GET of
         the latest GitHub release tag stripped of its `v` prefix
-        [`src/githubtemplateastraluv/version_check.py`]
+        [`src/enalotto/version_check.py`]
       - `version_check._print_colored(...)`: bright red note naming the
-        failed source [`src/githubtemplateastraluv/version_check.py`]
+        failed source [`src/enalotto/version_check.py`]
       - `version_check._unknown_value(...)`: `unknown (<reason>)`
         placeholder carrying the encountered error for a failed report
-        source [`src/githubtemplateastraluv/version_check.py`]
+        source [`src/enalotto/version_check.py`]
       - `version_check._format_report_row(...)`: label-padded report row
         with aligned version columns
-        [`src/githubtemplateastraluv/version_check.py`]
+        [`src/enalotto/version_check.py`]
       - `version_check._write_cache(...)`: 3600 s / 86400 s cache driven
         by the PyPI outcome only (best effort, REQ-046)
-        [`src/githubtemplateastraluv/version_check.py`]
+        [`src/enalotto/version_check.py`]
         - `version_check._human_timestamp(...)`
-          [`src/githubtemplateastraluv/version_check.py`]
+          [`src/enalotto/version_check.py`]
     - `management.print_help(...)`: print full help screen
-      [`src/githubtemplateastraluv/management.py`]
+      [`src/enalotto/management.py`]
       - `management.build_help_text(...)`: assemble REQ-001/REQ-039 help
-        template [`src/githubtemplateastraluv/management.py`]
+        template [`src/enalotto/management.py`]
         - `management._management_entry(...)`: render one aligned command
-          line [`src/githubtemplateastraluv/management.py`]
+          line [`src/enalotto/management.py`]
     - `management.cmd_upgrade(...)`: Linux-only upgrade/reinstall via
       `uv tool install --reinstall --refresh` (PyPI reinstallation
       lifting receipt pins), `uv tool install --reinstall` (develop), or
       the forced `--force` variants, with manual-command fallback
-      [`src/githubtemplateastraluv/management.py`]
+      [`src/enalotto/management.py`]
       - `management._upgrade_command(...)`: exact argv selection for the
         requested source/force variant
-        [`src/githubtemplateastraluv/management.py`]
+        [`src/enalotto/management.py`]
       - `management.is_linux(...)`: platform check
-        [`src/githubtemplateastraluv/management.py`]
+        [`src/enalotto/management.py`]
     - `management.cmd_uninstall(...)`: Linux-only `uv tool uninstall`
       with manual-command fallback
-      [`src/githubtemplateastraluv/management.py`]
+      [`src/enalotto/management.py`]
       - `management.is_linux(...)`
-        [`src/githubtemplateastraluv/management.py`]
+        [`src/enalotto/management.py`]
     - `config.handle_get(...)`: print one canonical path value as JSON
-      [`src/githubtemplateastraluv/config.py`]
+      [`src/enalotto/config.py`]
       - `config.operand_values(...)`: flag operand extraction and count
-        validation [`src/githubtemplateastraluv/config.py`]
+        validation [`src/enalotto/config.py`]
       - `config.ensure_bootstrapped(...)`: create directories and
         initialize the empty configuration file `{}` (DES-074)
-        [`src/githubtemplateastraluv/config.py`]
+        [`src/enalotto/config.py`]
         - `config.config_path(...)`
-          [`src/githubtemplateastraluv/config.py`]
+          [`src/enalotto/config.py`]
         - `config.atomic_write_json(...)`: atomic durable JSON write
-          [`src/githubtemplateastraluv/config.py`]
+          [`src/enalotto/config.py`]
       - `config.load_strict(...)`
-        [`src/githubtemplateastraluv/config.py`]
+        [`src/enalotto/config.py`]
         - `config.config_path(...)`
-          [`src/githubtemplateastraluv/config.py`]
+          [`src/enalotto/config.py`]
         - `config.validate_config(...)`
-          [`src/githubtemplateastraluv/config.py`]
+          [`src/enalotto/config.py`]
       - `config.resolve_segments(...)`: schema-driven canonical path
-        resolution [`src/githubtemplateastraluv/config.py`]
+        resolution [`src/enalotto/config.py`]
       - `config.get_value(...)`: extract the JSON value at resolved
         segments, defaulting schema-known absent entries (REQ-052)
-        [`src/githubtemplateastraluv/config.py`]
+        [`src/enalotto/config.py`]
     - `config.handle_set(...)`: parse, validate, and atomically persist
-      a value [`src/githubtemplateastraluv/config.py`]
+      a value [`src/enalotto/config.py`]
       - `config.operand_values(...)`
-        [`src/githubtemplateastraluv/config.py`]
+        [`src/enalotto/config.py`]
       - `config.ensure_bootstrapped(...)`
-        [`src/githubtemplateastraluv/config.py`]
+        [`src/enalotto/config.py`]
       - `config.load_strict(...)`
-        [`src/githubtemplateastraluv/config.py`]
+        [`src/enalotto/config.py`]
       - `config.set_value(...)`: apply a validated `--set` mutation with
         a delta-pruned result
-        [`src/githubtemplateastraluv/config.py`]
+        [`src/enalotto/config.py`]
         - `config.resolve_segments(...)`
-          [`src/githubtemplateastraluv/config.py`]
+          [`src/enalotto/config.py`]
         - `config.parse_value(...)`: parse one operand into the schema
-          type [`src/githubtemplateastraluv/config.py`]
+          type [`src/enalotto/config.py`]
         - `config.validate_config(...)`
-          [`src/githubtemplateastraluv/config.py`]
+          [`src/enalotto/config.py`]
         - `config.prune_defaults(...)`: prune default-equal entries into
           the non-default persisted delta (REQ-049..REQ-051)
-          [`src/githubtemplateastraluv/config.py`]
+          [`src/enalotto/config.py`]
       - `config.atomic_write_json(...)`
-        [`src/githubtemplateastraluv/config.py`]
+        [`src/enalotto/config.py`]
     - `config.handle_unset(...)`: restore defaults and atomically persist
-      [`src/githubtemplateastraluv/config.py`]
+      [`src/enalotto/config.py`]
       - `config.operand_values(...)`
-        [`src/githubtemplateastraluv/config.py`]
+        [`src/enalotto/config.py`]
       - `config.ensure_bootstrapped(...)`
-        [`src/githubtemplateastraluv/config.py`]
+        [`src/enalotto/config.py`]
       - `config.load_strict(...)`
-        [`src/githubtemplateastraluv/config.py`]
+        [`src/enalotto/config.py`]
       - `config.unset_value(...)`: apply a restore-to-default mutation
         with a delta-pruned result
-        [`src/githubtemplateastraluv/config.py`]
+        [`src/enalotto/config.py`]
         - `config.resolve_segments(...)`
-          [`src/githubtemplateastraluv/config.py`]
+          [`src/enalotto/config.py`]
         - `config.default_config(...)`
-          [`src/githubtemplateastraluv/config.py`]
+          [`src/enalotto/config.py`]
         - `config.validate_config(...)`
-          [`src/githubtemplateastraluv/config.py`]
+          [`src/enalotto/config.py`]
         - `config.prune_defaults(...)`: prune restored default-equal
           entries out of the persisted delta (REQ-049..REQ-051)
-          [`src/githubtemplateastraluv/config.py`]
+          [`src/enalotto/config.py`]
       - `config.atomic_write_json(...)`
-        [`src/githubtemplateastraluv/config.py`]
+        [`src/enalotto/config.py`]
     - `config.handle_print_raw(...)`: emit exact configuration file bytes
-      [`src/githubtemplateastraluv/config.py`]
+      [`src/enalotto/config.py`]
       - `config.operand_values(...)`
-        [`src/githubtemplateastraluv/config.py`]
+        [`src/enalotto/config.py`]
       - `config.ensure_bootstrapped(...)`
-        [`src/githubtemplateastraluv/config.py`]
+        [`src/enalotto/config.py`]
       - `config.config_path(...)`
-        [`src/githubtemplateastraluv/config.py`]
+        [`src/enalotto/config.py`]
     - `config_render.handle_print(...)`: render current values as a tree
-      [`src/githubtemplateastraluv/config_render.py`]
+      [`src/enalotto/config_render.py`]
       - `config.operand_values(...)`
-        [`src/githubtemplateastraluv/config.py`]
+        [`src/enalotto/config.py`]
       - `config.ensure_bootstrapped(...)`
-        [`src/githubtemplateastraluv/config.py`]
+        [`src/enalotto/config.py`]
       - `config.load_display(...)`: schema-shaped display-view loader
         tolerating stale-schema persisted content (drops unknown keys,
         default-fills known missing keys)
-        [`src/githubtemplateastraluv/config.py`]
+        [`src/enalotto/config.py`]
         - `config._read_payload(...)`: read and parse the configuration
-          JSON document [`src/githubtemplateastraluv/config.py`]
+          JSON document [`src/enalotto/config.py`]
       - `config_render.build_print_root(...)`: build the display node
-        tree [`src/githubtemplateastraluv/config_render.py`]
+        tree [`src/enalotto/config_render.py`]
         - `config.resolve_segments(...)`
-          [`src/githubtemplateastraluv/config.py`]
+          [`src/enalotto/config.py`]
         - `config.section(...)`: public schema section lookup
-          [`src/githubtemplateastraluv/config.py`]
+          [`src/enalotto/config.py`]
         - `config_render.format_table(...)`: measured-width rounded
           box-drawing table with double-line header separator
-          [`src/githubtemplateastraluv/config_render.py`]
+          [`src/enalotto/config_render.py`]
           - `config_render.display_width(...)`: terminal cell width
-            [`src/githubtemplateastraluv/config_render.py`]
+            [`src/enalotto/config_render.py`]
       - `config_render.render_tree(...)`: canonical prefix-algorithm
-        traversal [`src/githubtemplateastraluv/config_render.py`]
+        traversal [`src/enalotto/config_render.py`]
         - `config_render._emit_node(...)`: recursive node emitter
-          [`src/githubtemplateastraluv/config_render.py`]
+          [`src/enalotto/config_render.py`]
     - `config_render.handle_info(...)`: render schema documentation as a
-      tree [`src/githubtemplateastraluv/config_render.py`]
+      tree [`src/enalotto/config_render.py`]
       - `config.operand_values(...)`
-        [`src/githubtemplateastraluv/config.py`]
+        [`src/enalotto/config.py`]
       - `config.ensure_bootstrapped(...)`
-        [`src/githubtemplateastraluv/config.py`]
+        [`src/enalotto/config.py`]
       - `config.load_display(...)`: schema-shaped display-view loader
         tolerating stale-schema persisted content (drops unknown keys,
         default-fills known missing keys)
-        [`src/githubtemplateastraluv/config.py`]
+        [`src/enalotto/config.py`]
         - `config._read_payload(...)`: read and parse the configuration
-          JSON document [`src/githubtemplateastraluv/config.py`]
+          JSON document [`src/enalotto/config.py`]
       - `config_render.build_info_root(...)`: build the documentation
-        node tree [`src/githubtemplateastraluv/config_render.py`]
+        node tree [`src/enalotto/config_render.py`]
         - `config.resolve_segments(...)`
-          [`src/githubtemplateastraluv/config.py`]
+          [`src/enalotto/config.py`]
         - `config.section(...)`: public schema section lookup
-          [`src/githubtemplateastraluv/config.py`]
+          [`src/enalotto/config.py`]
         - `config.default_config(...)`
-          [`src/githubtemplateastraluv/config.py`]
+          [`src/enalotto/config.py`]
         - `config_render.format_table(...)`
-          [`src/githubtemplateastraluv/config_render.py`]
+          [`src/enalotto/config_render.py`]
       - `config_render.render_tree(...)`
-        [`src/githubtemplateastraluv/config_render.py`]
+        [`src/enalotto/config_render.py`]
 - External Boundaries: HTTPS PyPI JSON API endpoint (gated check, report);
   HTTPS GitHub releases API endpoint (report; develop source of
   `--upgrade`); cache JSON file under
-  `$HOME/.cache/githubtemplateastraluv/`; configuration JSON file under
-  `$HOME/.config/githubtemplateastraluv/`; stdout (help, three-row
+  `$HOME/.cache/enalotto/`; configuration JSON file under
+  `$HOME/.config/enalotto/`; stdout (help, three-row
   version report, colored
   notifications, configuration JSON/trees/tables/raw bytes); stderr
   (configuration diagnostics); `subprocess.run` spawn of the uv CLI
@@ -303,16 +303,16 @@ detected.
 
 ### PROC:uv-tool-manage
 
-- Entrypoint(s): `uv tool install githubtemplateastraluv --reinstall
+- Entrypoint(s): `uv tool install enalotto --reinstall
   --refresh` (PyPI reinstallation lifting receipt pins), `uv tool
-  install githubtemplateastraluv --force --reinstall
+  install enalotto --force --reinstall
   --refresh` (forced PyPI source), `uv tool install
-  githubtemplateastraluv --reinstall --from
-  git+https://github.com/Ogekuri/GitHub-Template-AstralUV.git@develop`
-  (develop upgrade), `uv tool install githubtemplateastraluv --force --reinstall
+  enalotto --reinstall --from
+  git+https://github.com/Ogekuri/Ogekuri/Enalotto.git@develop`
+  (develop upgrade), `uv tool install enalotto --force --reinstall
   --refresh --from
-  git+https://github.com/Ogekuri/GitHub-Template-AstralUV.git@develop` (forced
-  develop variant), or `uv tool uninstall githubtemplateastraluv`.
+  git+https://github.com/Ogekuri/Ogekuri/Enalotto.git@develop` (forced
+  develop variant), or `uv tool uninstall enalotto`.
 - Lifecycle/trigger: spawned by `PROC:main` only when `is_linux()` is
   true and the user passed `--upgrade` or `--uninstall`; runs to
   completion; its return code propagates to `PROC:main` as the CLI exit
@@ -463,16 +463,16 @@ detected.
 
 | # | Direction | Mechanism | Endpoint / Channel | Payload / Data shape | Declaration file path(s) |
 | --- | --- | --- | --- | --- | --- |
-| 1 | `PROC:launcher` -> `PROC:uv-runtime` | process `exec` replacement, stdio inherited | uv CLI (`run --frozen --project`) | argv: base directory, `--frozen`, `python -m githubtemplateastraluv`, user arguments | `scripts/githubtemplateastraluv.sh` |
-| 2 | `PROC:uv-runtime` -> `PROC:main` | child-process spawn, stdio inherited | `python -m githubtemplateastraluv` execution | argv passthrough; CLI exit status returned to uv | `scripts/githubtemplateastraluv.sh`, `src/githubtemplateastraluv/__main__.py` |
-| 3 | `PROC:main` -> `PROC:uv-tool-manage` | `subprocess.run` spawn, stdio inherited | uv CLI `tool install` / `tool uninstall` | `UPGRADE_COMMAND` / `UPGRADE_FORCE_COMMAND` / `UPGRADE_DEVELOP_COMMAND` / `UPGRADE_DEVELOP_FORCE_COMMAND` / `UNINSTALL_COMMAND` argv; `returncode` propagated | `src/githubtemplateastraluv/management.py` |
-| 4 | `PROC:main` -> PyPI (network) | HTTPS GET via `urllib.request.urlopen`, 2 s timeout | `https://pypi.org/pypi/githubtemplateastraluv/json` | JSON object with `info.version` latest published version | `src/githubtemplateastraluv/version_check.py` |
-| 5 | `PROC:main` -> GitHub API (network) | HTTPS GET via `urllib.request.urlopen`, 2 s timeout | `https://api.github.com/repos/Ogekuri/GitHub-Template-AstralUV/releases/latest` | JSON object with `tag_name` release tag | `src/githubtemplateastraluv/version_check.py` |
-| 6 | `PROC:main` -> filesystem (cache) | JSON file read/write with parent-directory creation (best-effort write, REQ-046) | `$HOME/.cache/githubtemplateastraluv/check_version_idle-time.json` | four-field JSON: `last_check_epoch`, `last_check_human`, `idle_time_epoch`, `idle_time_human` | `src/githubtemplateastraluv/version_check.py` |
-| 7 | `PROC:main` -> stdout | `print()` (optionally ANSI SGR configured colors, default bright green 92 / bright red 91) | console stdout | help screen text, three-row aligned version report, availability/error notifications, configuration JSON (`--get`), configuration trees (`--print`/`--info`), raw file bytes (`--print-raw`) | `src/githubtemplateastraluv/core.py`, `src/githubtemplateastraluv/management.py`, `src/githubtemplateastraluv/version_check.py`, `src/githubtemplateastraluv/config.py`, `src/githubtemplateastraluv/config_render.py` |
-| 8 | `PROC:launcher` -> stderr | shell `echo` diagnostics | console stderr | project-root resolution errors | `scripts/githubtemplateastraluv.sh` |
-| 9 | `PROC:main` -> filesystem (configuration) | JSON file read/write with parent-directory creation, temporary-file fsync, and `os.replace` atomic swap | `$HOME/.config/githubtemplateastraluv/config.json` | validated non-default delta JSON object (`version_check:disable-version-check` persisted only when it differs from its schema default; schema-known absent entries read as defaults; also read tolerantly at startup before dispatch); raw bytes for `--print-raw` | `src/githubtemplateastraluv/config.py` |
-| 10 | `PROC:main` -> stderr | `print(..., file=sys.stderr)` | console stderr | `Error: ...` configuration diagnostics with exit status 1 | `src/githubtemplateastraluv/config.py`, `src/githubtemplateastraluv/config_render.py` |
+| 1 | `PROC:launcher` -> `PROC:uv-runtime` | process `exec` replacement, stdio inherited | uv CLI (`run --frozen --project`) | argv: base directory, `--frozen`, `python -m enalotto`, user arguments | `scripts/enalotto.sh` |
+| 2 | `PROC:uv-runtime` -> `PROC:main` | child-process spawn, stdio inherited | `python -m enalotto` execution | argv passthrough; CLI exit status returned to uv | `scripts/enalotto.sh`, `src/enalotto/__main__.py` |
+| 3 | `PROC:main` -> `PROC:uv-tool-manage` | `subprocess.run` spawn, stdio inherited | uv CLI `tool install` / `tool uninstall` | `UPGRADE_COMMAND` / `UPGRADE_FORCE_COMMAND` / `UPGRADE_DEVELOP_COMMAND` / `UPGRADE_DEVELOP_FORCE_COMMAND` / `UNINSTALL_COMMAND` argv; `returncode` propagated | `src/enalotto/management.py` |
+| 4 | `PROC:main` -> PyPI (network) | HTTPS GET via `urllib.request.urlopen`, 2 s timeout | `https://pypi.org/pypi/enalotto/json` | JSON object with `info.version` latest published version | `src/enalotto/version_check.py` |
+| 5 | `PROC:main` -> GitHub API (network) | HTTPS GET via `urllib.request.urlopen`, 2 s timeout | `https://api.github.com/repos/Ogekuri/Ogekuri/Enalotto/releases/latest` | JSON object with `tag_name` release tag | `src/enalotto/version_check.py` |
+| 6 | `PROC:main` -> filesystem (cache) | JSON file read/write with parent-directory creation (best-effort write, REQ-046) | `$HOME/.cache/enalotto/check_version_idle-time.json` | four-field JSON: `last_check_epoch`, `last_check_human`, `idle_time_epoch`, `idle_time_human` | `src/enalotto/version_check.py` |
+| 7 | `PROC:main` -> stdout | `print()` (optionally ANSI SGR configured colors, default bright green 92 / bright red 91) | console stdout | help screen text, three-row aligned version report, availability/error notifications, configuration JSON (`--get`), configuration trees (`--print`/`--info`), raw file bytes (`--print-raw`) | `src/enalotto/core.py`, `src/enalotto/management.py`, `src/enalotto/version_check.py`, `src/enalotto/config.py`, `src/enalotto/config_render.py` |
+| 8 | `PROC:launcher` -> stderr | shell `echo` diagnostics | console stderr | project-root resolution errors | `scripts/enalotto.sh` |
+| 9 | `PROC:main` -> filesystem (configuration) | JSON file read/write with parent-directory creation, temporary-file fsync, and `os.replace` atomic swap | `$HOME/.config/enalotto/config.json` | validated non-default delta JSON object (`version_check:disable-version-check` persisted only when it differs from its schema default; schema-known absent entries read as defaults; also read tolerantly at startup before dispatch); raw bytes for `--print-raw` | `src/enalotto/config.py` |
+| 10 | `PROC:main` -> stderr | `print(..., file=sys.stderr)` | console stderr | `Error: ...` configuration diagnostics with exit status 1 | `src/enalotto/config.py`, `src/enalotto/config_render.py` |
 | 11 | `PROC:build-tooling` -> `PROC:uv-build-runtime` | child-process spawn, stdio inherited | uv CLI `run --frozen --with build python -m build` | argv with repository-root cwd; generated sdist/wheel in `dist/`; `returncode` propagated | `scripts/build.sh` |
 | 12 | `PROC:build-tooling` -> filesystem (dist/) | targeted file delete plus build-backend writes | `<repo root>/dist/` | stale `*.tar.gz`/`*.tgz`/`*.whl`/`*.zip` removal before build; fresh sdist and wheel preserved after build | `scripts/build.sh` |
 | 13 | `PROC:build-tooling` -> `PROC:clean-tooling` | child-process spawn (`bash scripts/clean.sh`), stdio inherited | pre-build repository cleanup | cleanup log lines on stdout; `returncode` gates the build (non-zero aborts) | `scripts/build.sh` |

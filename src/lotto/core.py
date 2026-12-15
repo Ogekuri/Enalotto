@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 ## @file core.py
-# @brief Core command dispatch and githubtemplateastraluv CLI runtime orchestration.
+# @brief Core command dispatch and enalotto CLI runtime orchestration.
 # @details Provides command routing, repository diagnostics, changelog/version workflows, and process wrappers.
 
 
@@ -9,7 +9,7 @@ def main() -> int:
 
     @details Keeps the skeleton schema imports (`from .core import main`)
              resolvable; the distributed CLI implementation lives in
-             `src/githubtemplateastraluv/`.
+             `src/enalotto/`.
     @return {int} Always 0.
     """
     return 0

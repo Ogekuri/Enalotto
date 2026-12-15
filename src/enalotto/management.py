@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 ## @file management.py
-# @brief Management commands of githubtemplateastraluv, isolated from core
+# @brief Management commands of enalotto, isolated from core
 #        dispatch logic.
 # @details Implements exact help-screen rendering, `uv tool` install and
 #          uninstall lifecycle with Linux-only execution gating, and the
@@ -9,7 +9,7 @@ import subprocess  # nosec B404 - subprocess is the mandated uv delegation mecha
 import sys
 
 ## @brief Canonical program name used across help text and uv commands.
-PROGRAM_NAME = "githubtemplateastraluv"
+PROGRAM_NAME = "enalotto"
 
 ## @brief Exact `uv tool install` reinstallation argv executed on Linux by
 #        `--upgrade` without `--force` (REQ-003).
@@ -23,7 +23,7 @@ UPGRADE_COMMAND = [
     "uv",
     "tool",
     "install",
-    "githubtemplateastraluv",
+    "enalotto",
     "--reinstall",
     "--refresh",
 ]
@@ -39,7 +39,7 @@ UPGRADE_FORCE_COMMAND = [
     "uv",
     "tool",
     "install",
-    "githubtemplateastraluv",
+    "enalotto",
     "--force",
     "--reinstall",
     "--refresh",
@@ -58,10 +58,10 @@ UPGRADE_DEVELOP_COMMAND = [
     "uv",
     "tool",
     "install",
-    "githubtemplateastraluv",
+    "enalotto",
     "--reinstall",
     "--from",
-    "git+https://github.com/Ogekuri/GitHub-Template-AstralUV.git@develop",
+    "git+https://github.com/Ogekuri/Ogekuri/Enalotto.git@develop",
 ]
 
 ## @brief Exact `uv tool install` argv executed on Linux by
@@ -75,19 +75,19 @@ UPGRADE_DEVELOP_FORCE_COMMAND = [
     "uv",
     "tool",
     "install",
-    "githubtemplateastraluv",
+    "enalotto",
     "--force",
     "--reinstall",
     "--refresh",
     "--from",
-    "git+https://github.com/Ogekuri/GitHub-Template-AstralUV.git@develop",
+    "git+https://github.com/Ogekuri/Ogekuri/Enalotto.git@develop",
 ]
 
 ## @brief Exact `uv tool uninstall` argv executed on Linux by `--uninstall`.
 # @details `' '.join(UNINSTALL_COMMAND)` equals the literal string mandated
 #          by REQ-005 and is printed verbatim as the manual command on
 #          non-Linux platforms (REQ-006).
-UNINSTALL_COMMAND = ["uv", "tool", "uninstall", "githubtemplateastraluv"]
+UNINSTALL_COMMAND = ["uv", "tool", "uninstall", "enalotto"]
 
 ## @brief Flag column width keeping management help lines aligned.
 _FLAG_COLUMN_WIDTH = len("--uninstall")

@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
-## @file test_githubtemplateastraluv.py
+## @file test_enalotto.py
 # @brief HDT unit suite (Generator mode) covering TST-001..TST-036 for
-#        the githubtemplateastraluv CLI, its release workflow, its
+#        the enalotto CLI, its release workflow, its
 #        repository tooling scripts, and its packaging-artifact contract.
 # @details HDT static-analysis artifact (section 7.1):
 #          - UUTs and levels: L0 = management.is_linux,
@@ -36,7 +36,7 @@
 #            artifacts are the read-only deterministic fixtures.
 #          - Release-tooling sandbox contracts (TST-016..TST-018,
 #            TST-029): `scripts/build.sh`, `scripts/pre-release-check.sh`,
-#            and `scripts/githubtemplateastraluv.sh` execute inside disposable
+#            and `scripts/enalotto.sh` execute inside disposable
 #            git sandboxes under tmp_path; uv provisions the build
 #            tooling from the local uv cache; `VIRTUAL_ENV` is stripped
 #            from the child environments.
@@ -67,7 +67,7 @@ from unittest import mock
 
 import pytest
 
-from githubtemplateastraluv import (
+from enalotto import (
     colors,
     config,
     config_render,
@@ -79,29 +79,29 @@ from githubtemplateastraluv import (
 ## @brief PyPI endpoint oracle duplicated from the SRS (REQ-009, REQ-028)
 #         to keep assertions independent from implementation constants.
 EXPECTED_PYPI_ENDPOINT = (
-    "https://pypi.org/pypi/githubtemplateastraluv/json"
+    "https://pypi.org/pypi/enalotto/json"
 )
 
 ## @brief GitHub endpoint oracle duplicated from the SRS (REQ-029).
 EXPECTED_GITHUB_ENDPOINT = (
     "https://api.github.com/repos/Ogekuri/"
-    "GitHub-Template-AstralUV/releases/latest"
+    "Ogekuri/Enalotto/releases/latest"
 )
 
 ## @brief Independent byte-exact help-screen oracle for TST-001 (REQ-001
 #         template with the current version substituted into the `(x.y.z)`
 #         slot; single version source `core.__version__`).
 EXPECTED_HELP_TEXT = (
-    "Usage: githubtemplateastraluv [command] [options] "
+    "Usage: enalotto [command] [options] "
     f"({core.__version__})\n"
     "\n"
     "Management Commands:\n"
-    "  --upgrade   - Reinstall githubtemplateastraluv on Linux; print manual"
+    "  --upgrade   - Reinstall enalotto on Linux; print manual"
     " command elsewhere.\n"
-    "  --uninstall - Uninstall githubtemplateastraluv on Linux; print manual"
+    "  --uninstall - Uninstall enalotto on Linux; print manual"
     " command elsewhere.\n"
-    "  --ver       - Print the githubtemplateastraluv version.\n"
-    "  --version   - Print the githubtemplateastraluv version.\n"
+    "  --ver       - Print the enalotto version.\n"
+    "  --version   - Print the enalotto version.\n"
     "  --help      - Print the full help screen.\n"
     "\n"
     "Configuration Commands:\n"
@@ -142,13 +142,13 @@ def _cache_file(home):
     """@brief Resolve the cache file path inside an isolated home.
 
     @param home {Path} Isolated home directory.
-    @return {Path} Cache file path `home/.cache/githubtemplateastraluv/
+    @return {Path} Cache file path `home/.cache/enalotto/
             check_version_idle-time.json`.
     """
     return (
         home
         / ".cache"
-        / "githubtemplateastraluv"
+        / "enalotto"
         / "check_version_idle-time.json"
     )
 
@@ -177,9 +177,9 @@ def _write_config(home, payload_text):
     @param home {Path} Isolated home directory.
     @param payload_text {str} Exact JSON text to persist.
     @return {Path} Configuration file path `home/.config/
-            githubtemplateastraluv/config.json`.
+            enalotto/config.json`.
     """
-    path = home / ".config" / "githubtemplateastraluv" / "config.json"
+    path = home / ".config" / "enalotto" / "config.json"
     path.parent.mkdir(parents=True, exist_ok=True)
     path.write_text(payload_text, encoding="utf-8")
     return path
@@ -383,7 +383,7 @@ def test_upgrade_on_linux_executes_exact_uv_install(isolated_home):
 
     @details expected_output = exit code 0, one subprocess.run call with
             UPGRADE_COMMAND, and UPGRADE_COMMAND equal to the literal
-            REQ-003 string `uv tool install githubtemplateastraluv
+            REQ-003 string `uv tool install enalotto
             --reinstall --refresh`, the install-verb reinstallation that
             replaces the receipt and lifts an older exact version pin;
             expected_exception = none.
@@ -403,7 +403,7 @@ def test_upgrade_on_linux_executes_exact_uv_install(isolated_home):
         "uv",
         "tool",
         "install",
-        "githubtemplateastraluv",
+        "enalotto",
         "--reinstall",
         "--refresh",
     ]
@@ -433,10 +433,10 @@ def test_upgrade_develop_on_linux_executes_exact_uv_install(isolated_home):
         "uv",
         "tool",
         "install",
-        "githubtemplateastraluv",
+        "enalotto",
         "--reinstall",
         "--from",
-        "git+https://github.com/Ogekuri/GitHub-Template-AstralUV.git@develop",
+        "git+https://github.com/Ogekuri/Ogekuri/Enalotto.git@develop",
     ]
     run_mock.assert_called_once_with(
         management.UPGRADE_DEVELOP_COMMAND, check=False
@@ -1261,7 +1261,7 @@ SANDBOX_GENERATED_PATHS = (
     "build/lib/synthetic_pkg.py",
     ".venv/pyvenv.cfg",
     "src/synthetic_pkg/__pycache__/synthetic_module.cpython-311.pyc",
-    "src/githubtemplateastraluv.egg-info/PKG-INFO",
+    "src/enalotto.egg-info/PKG-INFO",
     ".coverage",
     ".coverage.host.12345.67890",
 )
@@ -1272,7 +1272,7 @@ SANDBOX_GENERATED_PATHS = (
 SANDBOX_PRESERVED_PATHS = (
     "tracked.txt",
     "notes.txt",
-    "dist/githubtemplateastraluv-0.0.0.tar.gz",
+    "dist/enalotto-0.0.0.tar.gz",
 )
 
 
@@ -1315,7 +1315,7 @@ def sandbox_repo(tmp_path):
         seeded.parent.mkdir(parents=True, exist_ok=True)
         seeded.write_text("synthetic generated bytes\n", encoding="utf-8")
     (repo / "dist").mkdir(exist_ok=True)
-    (repo / "dist" / "githubtemplateastraluv-0.0.0.tar.gz").write_text(
+    (repo / "dist" / "enalotto-0.0.0.tar.gz").write_text(
         "release artifact bytes\n", encoding="utf-8"
     )
     _sandbox_git(repo, "init", "-q")
@@ -1454,7 +1454,7 @@ def test_print_and_info_render_schema_tree_from_stale_schema_file(
     @return {None}
     """
     configuration_file = (
-        isolated_home / ".config" / "githubtemplateastraluv" / "config.json"
+        isolated_home / ".config" / "enalotto" / "config.json"
     )
     configuration_file.parent.mkdir(parents=True, exist_ok=True)
     stale_payload = (
@@ -1535,7 +1535,7 @@ def test_set_persists_only_non_default_entries(isolated_home, capsys):
     """
     config.ensure_bootstrapped()
     configuration_file = (
-        isolated_home / ".config" / "githubtemplateastraluv" / "config.json"
+        isolated_home / ".config" / "enalotto" / "config.json"
     )
     assert configuration_file.read_text(encoding="utf-8") == "{}\n"  # nosec B101
 
@@ -1568,7 +1568,7 @@ def test_unset_removes_restored_entries_and_empty_sections(isolated_home):
     @param isolated_home {Path} Fixture redirecting `$HOME` into tmp_path.
     """
     configuration_file = (
-        isolated_home / ".config" / "githubtemplateastraluv" / "config.json"
+        isolated_home / ".config" / "enalotto" / "config.json"
     )
     _write_config(
         isolated_home,
@@ -1605,7 +1605,7 @@ def test_partial_payload_resolves_defaults_and_bootstraps_empty_object(
     config.validate_config({"version_check": {}})
     config.ensure_bootstrapped()
     configuration_file = (
-        isolated_home / ".config" / "githubtemplateastraluv" / "config.json"
+        isolated_home / ".config" / "enalotto" / "config.json"
     )
     assert json.loads(configuration_file.read_text(encoding="utf-8")) == {}  # nosec B101
 
@@ -1632,7 +1632,7 @@ def test_partial_payload_resolves_defaults_and_bootstraps_empty_object(
 PROJECT_ROOT = Path(__file__).resolve().parents[1]
 
 ## @brief Launcher script contract target (TST-029, DES-076).
-LAUNCHER_SCRIPT_PATH = PROJECT_ROOT / "scripts" / "githubtemplateastraluv.sh"
+LAUNCHER_SCRIPT_PATH = PROJECT_ROOT / "scripts" / "enalotto.sh"
 
 ## @brief Restricted PATH excluding `uv` for the CTN-012 sandbox probe.
 RESTRICTED_PATH = "/usr/bin:/bin"
@@ -1823,15 +1823,15 @@ def test_pyproject_declares_dual_entry_points():
             entry points.
 
     @details expected_output = `project.scripts` maps exactly
-            `githubtemplateastraluv` (long name) and `templateastraluv`
-            (short name) to the same `githubtemplateastraluv.__main__:main`
+            `enalotto` (long name) and `lotto`
+            (short name) to the same `enalotto.__main__:main`
             CLI function; no other entry point exists;
             expected_exception = none.
     """
     metadata = tomllib.loads(PYPROJECT_PATH.read_text(encoding="utf-8"))
     assert metadata["project"]["scripts"] == {  # nosec B101
-        "githubtemplateastraluv": "githubtemplateastraluv.__main__:main",
-        "templateastraluv": "githubtemplateastraluv.__main__:main",
+        "enalotto": "enalotto.__main__:main",
+        "lotto": "enalotto.__main__:main",
     }
 
 
@@ -1846,12 +1846,12 @@ def test_readme_command_and_configuration_documentation_contract():
     """
     text = (PROJECT_ROOT / "README.md").read_text(encoding="utf-8")
     assert (  # nosec B101
-        "`uv tool install githubtemplateastraluv --reinstall --refresh`"
+        "`uv tool install enalotto --reinstall --refresh`"
         in text
     )
     assert (  # nosec B101
-        "`uv tool install githubtemplateastraluv --reinstall --from "
-        "git+https://github.com/Ogekuri/GitHub-Template-AstralUV.git@develop`"
+        "`uv tool install enalotto --reinstall --from "
+        "git+https://github.com/Ogekuri/Ogekuri/Enalotto.git@develop`"
         in text
     )
     assert "version_check:disable-version-check" in text  # nosec B101
@@ -1977,7 +1977,7 @@ def test_build_script_double_run_is_clean_and_idempotent(tmp_path):
     repo = tmp_path / "build sandbox"
     repo.mkdir()
     _copy_project_skeleton(repo)
-    stale = repo / "dist" / "githubtemplateastraluv-0.0.0.tar.gz"
+    stale = repo / "dist" / "enalotto-0.0.0.tar.gz"
     stale.parent.mkdir()
     stale.write_text("stale bytes\n", encoding="utf-8")
     environment = _sandbox_environment()
@@ -2007,8 +2007,8 @@ def test_build_script_double_run_is_clean_and_idempotent(tmp_path):
         (repo / "pyproject.toml").read_text(encoding="utf-8")
     )["project"]["version"]
     assert artifacts == [  # nosec B101
-        f"githubtemplateastraluv-{declared_version}-py3-none-any.whl",
-        f"githubtemplateastraluv-{declared_version}.tar.gz",
+        f"enalotto-{declared_version}-py3-none-any.whl",
+        f"enalotto-{declared_version}.tar.gz",
     ]
 
 
@@ -2136,7 +2136,7 @@ def test_launcher_missing_uv_exits_nonzero(sandbox_repo):
             `ERROR: Required tool not found: uv` and delegates to no
             runtime; expected_exception = none.
     """
-    launcher = sandbox_repo / "scripts" / "githubtemplateastraluv.sh"
+    launcher = sandbox_repo / "scripts" / "enalotto.sh"
     shutil.copyfile(LAUNCHER_SCRIPT_PATH, launcher)
     launcher.chmod(0o755)
     result = subprocess.run(  # nosec B603
@@ -2156,10 +2156,10 @@ def test_launcher_static_contract_uses_frozen_delegation():
     @details expected_output = the launcher guards the delegation with
             `command -v uv` and delegates through
             `uv run --frozen --project` so the tracked `uv.lock` is
-            never rewritten, binding the `githubtemplateastraluv`
+            never rewritten, binding the `enalotto`
             long-name CLI module; expected_exception = none.
     """
     text = LAUNCHER_SCRIPT_PATH.read_text(encoding="utf-8")
     assert "command -v uv" in text  # nosec B101
     assert "run --frozen --project" in text  # nosec B101
-    assert "python -m githubtemplateastraluv" in text  # nosec B101
+    assert "python -m enalotto" in text  # nosec B101

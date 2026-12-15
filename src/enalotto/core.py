@@ -1,13 +1,13 @@
 #!/usr/bin/env python3
 ## @file core.py
-# @brief Core command dispatch and githubtemplateastraluv CLI runtime
+# @brief Core command dispatch and enalotto CLI runtime
 #        orchestration.
 # @details Runs the automatic online version check before argument dispatch,
 #          then routes management and configuration commands to dedicated
 #          handlers and propagates exit codes to the process boundary.
 import sys
 
-from githubtemplateastraluv import (
+from enalotto import (
     __version__,
     config,
     config_render,
@@ -16,7 +16,7 @@ from githubtemplateastraluv import (
 )
 
 # `__version__` is the single version source (package __init__, skeleton
-# schema); mirrored by pyproject.toml, scripts/githubtemplateastraluv.sh,
+# schema); mirrored by pyproject.toml, scripts/enalotto.sh,
 # README.md, and uv.lock.
 
 
