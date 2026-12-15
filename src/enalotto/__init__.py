@@ -8,7 +8,7 @@
 #          checks; single source of truth consumed by core.main dispatch
 #          and mirrored in pyproject.toml, scripts/enalotto.sh,
 #          README.md, and uv.lock.
-__version__ = "0.1.3"
+__version__ = "0.2.0"
 
 from enalotto.core import main
 

@@ -10,7 +10,7 @@
 > * **No Support or Feature Requests:** Please **do not** open issues, bug reports, or feature requests. They will not be addressed or accepted at this stage of development.
 > * **No Warranty:** This software is provided **"AS IS"**, without warranty of any kind, express or implied. You may use it strictly for **testing and evaluation purposes** at your own sole risk.
 
-# enalotto / lotto (0.1.3)
+# enalotto / lotto (0.2.0)
 
 TODO: Update and complete this README.md following the TODO instructions.
 
@@ -143,7 +143,7 @@ The launcher resolves the repository root and delegates to `uv run --frozen --pr
 The full help screen (printed by `--help` or by running the tool with no arguments):
 
 ```text
-Usage: enalotto [command] [options] (0.1.3)
+Usage: enalotto [command] [options] (0.2.0)
 
 Management Commands:
   execute     - Download draw statistics, rank the numbers, and notify via Pushover.
