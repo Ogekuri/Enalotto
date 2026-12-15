@@ -12,7 +12,7 @@
 
 # enalotto / lotto (0.1.3)
 
-TODO: Once you have renamed the template using scripts/rename-me.sh, update and complete this README.md following the TODO instructions.
+TODO: Update and complete this README.md following the TODO instructions.
 
 TODO: Update the badges and descriptions in this section to reflect the final application's purpose and functionality, without changing the formatting or structure. Keep the menu sections as they are.
 
