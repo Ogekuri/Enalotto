@@ -24,7 +24,7 @@ TODO: Update the badges and descriptions in this section to reflect the final ap
   <img src="https://img.shields.io/endpoint?url=https://raw.githubusercontent.com/astral-sh/uv/main/assets/badge/v0.json" alt="uv">
 </p>
 <p align="center">
-<strong>Dummy Enalotto Applications published on PyPI.</strong><br> A Python CLI application shipped as an Astral uv/uvx-installable tool with PyPI OIDC Trusted Publishing release automation. It provides management commands for upgrade, uninstall, and version reporting; an automatic new-version check throttled by an idle-time cache; self-upgrade from PyPI, with forced full reinstallation via <code>--force</code> or from the GitHub <code>develop</code> branch head via <code>--develop</code>; a dual-source version report (installed / PyPI / GitHub); and a JSON configuration CLI (<code>version_check:disable-version-check</code>) with schema validation and atomic persistence.
+<strong>Dummy Enalotto Applications published on PyPI.</strong><br> A Python CLI application shipped as an Astral uv/uvx-installable tool with PyPI OIDC Trusted Publishing release automation. It provides management commands for upgrade, uninstall, and version reporting; an automatic new-version check throttled by an idle-time cache; self-upgrade from PyPI, with forced full reinstallation via <code>--force</code> or from the GitHub <code>develop</code> branch head via <code>--develop</code>; a dual-source version report (installed / PyPI / GitHub); the application command <code>execute</code>, which downloads the SuperEnalotto draw statistics, ranks the ninety numbers, and delivers the seven-number selection as a Pushover notification; and a JSON configuration CLI (<code>version_check:disable-version-check</code>, <code>pushover:token</code>, <code>pushover:user</code>, <code>pushover:priority</code>) with schema validation and atomic persistence.
 </p>
 
 <p align="center">
@@ -40,12 +40,13 @@ TODO: Update the badges and descriptions in this section to reflect the final ap
 TODO: Complete this section with a brief, easy-to-read paragraph. It must contain a bulleted list summarizing the main features of the application that provide the greatest value to the user.
 
 - **Published on PyPI**: install with `uv tool install enalotto`, or run on-the-fly with `uvx enalotto`.
+- **Draw selection with Pushover notification** (`execute`): downloads the delay and frequency statistics of the ninety SuperEnalotto numbers, ranks them, and pushes the seven-number selection to your device.
 - **Dual-source version report** (`--ver` / `--version`): installed, latest PyPI, and latest GitHub versions in aligned columns.
 - **Automatic new-version check** before every run, throttled by an idle-time cache so no redundant network calls are made.
 - **Self-upgrade** from PyPI (`--upgrade`), with forced full re-download (`--force`) or from the GitHub `develop` branch head (`--develop`).
 - **One-command removal** (`--uninstall`) — on non-Linux systems the exact manual command is printed instead.
 - **Colored console notifications** (bright green for availability, bright red for errors) — hardcoded and not configurable.
-- **Configuration CLI** (`--get`, `--set`, `--unset`, `--print`, `--info`, `--print-raw`) with schema validation and atomic persistence.
+- **Configuration CLI** (`--get`, `--set`, `--unset`, `--print`, `--info`, `--print-raw`) with schema validation and atomic persistence, covering the version-check switch and the Pushover credentials (`pushover:token`, `pushover:user`, `pushover:priority`).
 - **Release automation**: a GitHub release for every version tag and OIDC Trusted Publishing to PyPI for `master` tags.
 
 # Quick Start
@@ -58,13 +59,19 @@ TODO: Complete this section with a paragraph with the information needed for the
    uv tool install enalotto
    ```
 
-2. **Configure** — optional: the application works out of the box with sensible defaults (bright green availability notes, bright red error notes). Customization is described in the [User's Guide](#users-guide).
+2. **Configure** — optional for the management commands (sensible defaults: bright green availability notes, bright red error notes) and required for `execute`, which delivers its result through Pushover: store your application token and user key, replacing the placeholders with your own values. Every option is described in the [User's Guide](#users-guide).
+
+   ```bash
+   enalotto --set pushover:token <TOKEN>
+   enalotto --set pushover:user <USER>
+   ```
 
 3. **Execute**:
 
    ```bash
    enalotto --help
    enalotto --ver
+   enalotto execute
    ```
 
 # Requirements
@@ -74,7 +81,8 @@ TODO: Complete this section with a list of prerequisites necessary for installin
 - **Python >= 3.11**.
 - **Astral `uv`** — required to install, upgrade, uninstall, or run the tool locally from the repository.
 - **`git`** — required only to install the development source with `--develop`.
-- **Network access** — outbound HTTPS to `pypi.org` (automatic version check, upgrades, `--ver` report), to `api.github.com` (latest-release query of the `--ver` report), and Git access to `github.com` (install/upgrade source of the `--develop` channel).
+- **Network access** — outbound HTTPS to `pypi.org` (automatic version check, upgrades, `--ver` report), to `api.github.com` (latest-release query of the `--ver` report), Git access to `github.com` (install/upgrade source of the `--develop` channel), to `www.estrazioninumerilotto.com` (draw statistics downloaded by `execute`), and to `api.pushover.net` (notification delivered by `execute`).
+- **Pushover account** — an application API token and a user (or group) key, each 30 ASCII alphanumeric characters, stored with `enalotto --set pushover:token <TOKEN>` and `enalotto --set pushover:user <USER>`; required only by `execute`.
 - **Linux** — required for the `--upgrade` and `--uninstall` side effects; on any other platform the tool prints a warning and the exact manual command.
 - **ANSI-capable terminal** — required for colored notifications.
 
@@ -138,6 +146,7 @@ The full help screen (printed by `--help` or by running the tool with no argumen
 Usage: enalotto [command] [options] (0.1.3)
 
 Management Commands:
+  execute     - Download draw statistics, rank the numbers, and notify via Pushover.
   --upgrade   - Reinstall enalotto on Linux; print manual command elsewhere.
   --uninstall - Uninstall enalotto on Linux; print manual command elsewhere.
   --ver       - Print the enalotto version.
@@ -188,6 +197,29 @@ enalotto --uninstall
 
 Executes `uv tool uninstall enalotto` on Linux; on any other platform it prints a warning and the manual command `uv tool uninstall enalotto`.
 
+### `execute` (draw selection and Pushover notification)
+
+`execute` is the application command (`enalotto execute`, or `lotto execute` through the short-name executable). It downloads the two public SuperEnalotto statistics tables — current and historical maximum delay per number from `https://www.estrazioninumerilotto.com/numeri_ritardatari_superenalotto.php` and total plus recent (last 100 draws) frequency per number from `https://www.estrazioninumerilotto.com/frequenze_numeri_superenalotto.php` — ranks the ninety numbers, selects the seven with the highest rank, and delivers the selection as a Pushover message whose title is `Estrazione del <YYYY-MM-DD>` (local date) and whose message lists the numbers in ascending order separated by single spaces. Every HTTPS request has a hardcoded 10-second timeout.
+
+```bash
+enalotto execute
+```
+
+On success it prints the selection and one confirmation line on stdout and exits with code `0`:
+
+```text
+Selected numbers: 6 43 48 65 81 87 88
+Pushover notification sent.
+```
+
+`execute` requires `pushover:token` and `pushover:user` to be set (see [Configuration](#configuration)); with an unset credential it exits with code `1` before any network access. Any failure — unset credentials, a failed or timed-out download, an incomplete statistics table, or a notification rejected by Pushover — exits with code `1`, prints one `Error: ...` diagnostic on stderr, and prints nothing on stdout, for example:
+
+```text
+Error: unset Pushover credentials: pushover:token, pushover:user; configure them with --set pushover:token <TOKEN>, --set pushover:user <USER>
+```
+
+Each validated table is also saved under `$HOME/.cache/enalotto/` as `numeri_ritardatari_superenalotto.csv` (number;current delay;historical maximum delay) and `frequenze_numeri_superenalotto.csv` (number;total frequency;frequency over the last 100 draws), one `number;value;value` line per number in ascending order; the previous copy is kept when a run fails. `execute` is a positional command: any command flag in the same invocation (for example `execute --help`) takes precedence and is dispatched as usual.
+
 ## Configuration
 
 ### Configuration file
@@ -196,7 +228,7 @@ The global configuration lives at `$HOME/.config/enalotto/config.json`. It is cr
 
 ### Configuration commands
 
-Configuration paths are case-sensitive, colon-separated canonical tokens (`Section`, `Section:Parameter`); the schema defines the `version_check` section holding the `disable-version-check` Selection parameter.
+Configuration paths are case-sensitive, colon-separated canonical tokens (`Section`, `Section:Parameter`); the schema defines the `version_check` section holding the `disable-version-check` Selection parameter and the `pushover` section holding the `token` and `user` String parameters plus the `priority` Selection parameter.
 
 | Command | Behavior |
 | --- | --- |
@@ -218,7 +250,17 @@ enalotto --print-raw
 enalotto --get version_check:disable-version-check
 enalotto --set version_check:disable-version-check yes
 enalotto --unset version_check:disable-version-check
+
+# Store the Pushover delivery credentials used by execute, then read and restore them.
+enalotto --set pushover:token <TOKEN>
+enalotto --set pushover:user <USER>
+enalotto --set pushover:priority -1
+enalotto --get pushover:priority
+enalotto --unset pushover:priority
+enalotto --unset pushover
 ```
+
+The `pushover` section drives the `execute` notification: `pushover:token` and `pushover:user` accept either the empty default (which keeps `execute` disabled) or exactly 30 ASCII alphanumeric characters, while `pushover:priority` is a Selection with allowed values `-2`, `-1`, `0` (default), and `1` — the emergency priority `2` is not supported. String parameters are listed by `--print` in a `Type | Value` table and documented by `--info` with a `Type | Constraint` table and a schema-valid `Set cmd` example; `--set` stores the operand verbatim after checking the constraint.
 
 On any configuration failure the tool exits with code `1`, prints a diagnostic on stderr, and emits nothing on stdout.
 
@@ -283,7 +325,7 @@ uv run pytest
 ./scripts/pre-release-check.sh
 ```
 
-The test suite covers the help screen, version report, management-command argv variants, the gated version check and its cache, the configuration CLI, the release-workflow contract, and the packaging artifacts.
+The test suite covers the help screen, version report, management-command argv variants, the gated version check and its cache, the configuration CLI, the `execute` statistics acquisition, ranking, and Pushover delivery, the release-workflow contract, and the packaging artifacts.
 
 # License
 
