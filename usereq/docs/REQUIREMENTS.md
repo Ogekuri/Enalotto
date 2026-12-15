@@ -294,11 +294,11 @@ Options:
 - **REQ-068**: MUST compute the delay gap of each number as the highest current delay over all numbers minus the current delay of that number.
 - **REQ-069**: MUST compute the frequency gap of each number as its normalized total frequency minus its normalized frequency over the last 100 draws.
 - **REQ-070**: MUST compute the rank of each number as `(normalized delay + (1000 - normalized recent frequency) + normalized delay gap + normalized frequency gap) // 4`.
-- **REQ-071**: MUST select the seven numbers holding the highest ranks, breaking ties by the smaller number.
+- **REQ-071**: MUST select the seven numbers holding the highest ranks in descending rank order, breaking ties by placing the smaller number first.
 - **REQ-072**: MUST POST the selection to `https://api.pushover.net/1/messages.json` as the form-encoded fields `token`, `user`, `title`, `message`, and `priority` read from the configuration.
-- **REQ-073**: MUST set the notification title to `Estrazione del <YYYY-MM-DD>` using the local date and the message to the selected numbers in ascending order separated by single spaces.
+- **REQ-073**: MUST set the notification title to `Estrazione del <YYYY-MM-DD>` using the local date and the message to the selected numbers in descending rank order separated by single spaces.
 - **REQ-074**: MUST exit 1 with a stderr diagnostic when the Pushover request fails, times out, or returns a JSON `status` different from 1.
-- **REQ-075**: MUST print the selected numbers in ascending order and one confirmation line on stdout, exiting 0 only after Pushover accepts the notification.
+- **REQ-075**: MUST print the selected numbers in descending rank order and one confirmation line on stdout, exiting 0 only after Pushover accepts the notification.
 - **REQ-076**: MUST print nothing on stdout when `execute` exits 1.
 
 ## 4. Test Requirements
@@ -338,8 +338,8 @@ Options:
 - **TST-036**: MUST verify REQ-052 and DES-074 by asserting bootstrap initializes an empty JSON object, strict validation accepts partial payloads, and `--get` resolves absent entries to schema defaults.
 - **TST-038**: MUST verify REQ-053, REQ-054, REQ-055, and REQ-058 in an isolated `$HOME` by round-tripping the `pushover` parameters through `--get`, `--set`, and `--unset`, rejecting malformed credentials with exit 1, and resolving absent entries to defaults.
 - **TST-039**: MUST verify DES-089 and REQ-053 by asserting `--print` and `--info` render the `pushover` section with its three parameters through the shared tree renderer and the table glyph contract.
-- **TST-040**: MUST verify REQ-067 through REQ-071 with a fixed statistics fixture by asserting the exact normalized indexes, ranks, and selection, including a constant input and a rank tie.
+- **TST-040**: MUST verify REQ-067, REQ-068, REQ-069, REQ-070, and REQ-071 with a fixed statistics fixture by asserting the exact normalized indexes, ranks, and rank-ordered selection, including a constant input and a rank tie.
 - **TST-041**: MUST verify REQ-060 through REQ-066 with mocked HTTPS responses by asserting both endpoints are requested with the 10-second timeout, the parsed mapping holds ninety numbers, and both persisted copies match the mandated format.
-- **TST-042**: MUST verify REQ-072, REQ-073, and REQ-075 by mocking the HTTPS endpoints and the local date, asserting the exact Pushover form fields, the stdout lines, and exit 0.
+- **TST-042**: MUST verify REQ-072, REQ-073, and REQ-075 by mocking the HTTPS endpoints and the local date, asserting the exact Pushover form fields with the rank-ordered message, the stdout lines, and exit 0.
 - **TST-043**: MUST verify REQ-059, REQ-063, REQ-074, and REQ-076 by asserting exit 1, an `Error:` stderr diagnostic, empty stdout, and no Pushover request for unset credentials, failed downloads, incomplete tables, and rejected notifications.
 - **TST-044**: MUST verify REQ-056 and REQ-057 by asserting `execute` dispatches the application command while `execute --help` prints the help screen listing `execute` under Management Commands.

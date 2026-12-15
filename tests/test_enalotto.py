@@ -141,10 +141,11 @@ SYNTHETIC_CREDENTIALS_WITH_PRIORITY_MINUS_TWO = pushover.Credentials(
     SYNTHETIC_TOKEN, SYNTHETIC_USER, "-2"
 )
 
-## @brief Golden selection of the synthetic ninety-number statistics
-#         fixture (TST-042); derived once from the mandated arithmetic
-#         and frozen as the end-to-end oracle.
-SYNTHETIC_SELECTION = [8, 16, 36, 44, 52, 72, 80]
+## @brief Golden rank-ordered selection of the synthetic ninety-number
+#         statistics fixture (TST-042); derived once from the mandated
+#         arithmetic and frozen as the end-to-end oracle (highest rank
+#         first, REQ-071).
+SYNTHETIC_SELECTION = [36, 72, 8, 44, 80, 16, 52]
 
 ## @brief Independent byte-exact help-screen oracle for TST-001 (REQ-001
 #         template with the current version substituted into the `(x.y.z)`
@@ -2455,20 +2456,21 @@ def test_select_keeps_highest_ranks_and_breaks_ties_by_smaller_number():
     """@brief TST-040 (REQ-071): selection order, size, and tie-break.
 
     @details UUT: ranking.select (L0). expected_output = the hand-computed
-            fixture yields `[1, 4]` for size 2 and every number ascending
-            for the default size, and two numbers sharing the top rank
-            resolve to the smaller one for size 1; expected_exception =
-            none.
+            fixture yields `[4, 1]` for size 2 and `[4, 1, 2, 3]` for the
+            default size (descending rank order, REQ-071), and two numbers
+            sharing the top rank resolve to the smaller one first for
+            size 1 and size 2; expected_exception = none.
     """
     ranks = ranking.compute_ranks(RANKING_DELAYS, RANKING_FREQUENCIES)
-    assert ranking.select(ranks, 2) == [1, 4]  # nosec B101
-    assert ranking.select(ranks) == [1, 2, 3, 4]  # nosec B101
+    assert ranking.select(ranks, 2) == [4, 1]  # nosec B101
+    assert ranking.select(ranks) == [4, 1, 2, 3]  # nosec B101
     tied = ranking.compute_ranks(
         {1: (9, 20), 2: (9, 20), 3: (5, 10)},
         {1: (20, 1), 2: (20, 1), 3: (10, 5)},
     )
     assert tied[1].value == tied[2].value  # nosec B101
     assert ranking.select(tied, 1) == [1]  # nosec B101
+    assert ranking.select(tied, 2) == [1, 2]  # nosec B101
 
 
 def test_parse_statistics_table_extracts_leading_integers_from_all_rows():
@@ -2884,7 +2886,7 @@ def test_execute_sends_selection_and_reports_on_stdout(
     captured = capsys.readouterr()
     assert captured.err == ""  # nosec B101
     assert captured.out == (  # nosec B101
-        "Selected numbers: 8 16 36 44 52 72 80\n"
+        "Selected numbers: 36 72 8 44 80 16 52\n"
         "Pushover notification sent.\n"
     )
     requested = [call.args[0] for call in urlopen_mock.call_args_list]
@@ -2901,7 +2903,7 @@ def test_execute_sends_selection_and_reports_on_stdout(
         "token": [SYNTHETIC_TOKEN],
         "user": [SYNTHETIC_USER],
         "title": ["Estrazione del 2026-12-15"],
-        "message": [" ".join(str(number) for number in SYNTHETIC_SELECTION)],
+        "message": ["36 72 8 44 80 16 52"],
         "priority": ["1"],
     }
     cache_dir = isolated_home / ".cache" / "enalotto"

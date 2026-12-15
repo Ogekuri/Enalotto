@@ -8,7 +8,8 @@
 #          frequency gap (REQ-069) derive from the raw and normalized
 #          series; the rank is the floor of the mean of four equally
 #          weighted indexes (REQ-070); the selection keeps the seven
-#          highest ranks, breaking ties by the smaller number (REQ-071).
+#          highest ranks in descending rank order, breaking ties by the
+#          smaller number (REQ-071).
 #          With min-max normalization the delay index and the delay-gap
 #          index are complementary (their sum is SCALE or SCALE - 1),
 #          leaving the floor rounding and the frequency indexes to drive
@@ -147,15 +148,16 @@ def select(ranks: Ranks, size: int = SELECTION_SIZE) -> list[int]:
     """@brief Select the numbers holding the highest ranks.
 
     @details Orders by rank descending, breaking ties by the smaller
-             number, keeps the first `size` entries, and returns them in
-             ascending numeric order (REQ-071). Complexity: O(N log N).
+             number, and keeps the first `size` entries in that order
+             (REQ-071). Complexity: O(N log N).
     @param ranks {Ranks} Rank record per number.
     @param size {int} Number of numbers to select; defaults to 7.
-    @return {list[int]} Selected numbers in ascending order; fewer than
-            `size` entries when fewer numbers are ranked.
+    @return {list[int]} Selected numbers in descending rank order with
+            ties placing the smaller number first; fewer than `size`
+            entries when fewer numbers are ranked.
     @satisfies REQ-071
     """
     ordered = sorted(
         ranks.values(), key=lambda rank: (-rank.value, rank.number)
     )
-    return sorted(rank.number for rank in ordered[:size])
+    return [rank.number for rank in ordered[:size]]

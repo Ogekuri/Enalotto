@@ -126,16 +126,16 @@
 |`fetch_delay_statistics`|fn|pub|278-291|Acquire the delay statistics table.|REQ-060, REQ-063, REQ-064, CTN-015|
 |`fetch_frequency_statistics`|fn|pub|292-303|Acquire the frequency statistics table.|REQ-061, REQ-063, REQ-064, CTN-015|
 
-## `src/enalotto/execute.py` (Python, 162L, 5 symbols)
+## `src/enalotto/execute.py` (Python, 163L, 5 symbols)
 > Imports: `sys`, `time`, `enalotto import config, datasets, pushover, ranking`
 
 | Symbol | Kind | Vis | Lines | Brief | Satisfies |
 |---|---|---|---|---|---|
 |`load_credentials`|fn|pub|49-80|stdout line confirming the accepted notification (REQ-075).|REQ-058|
 |`validate_credentials`|fn|pub|81-105|Reject credentials holding an unset token or user key.|REQ-059|
-|`compose_notification`|fn|pub|106-120|Build the notification title and message (REQ-073).|REQ-073|
-|`_local_date`|fn|priv|121-128|Render the local date of the notification title (REQ-073).||
-|`cmd_execute`|fn|pub|129-162|Execute the application command `execute`.|PRJ-011, REQ-056, REQ-059, REQ-063, REQ-074, REQ-075, REQ-076, DES-085|
+|`compose_notification`|fn|pub|106-121|Build the notification title and message (REQ-073).|REQ-073|
+|`_local_date`|fn|priv|122-129|Render the local date of the notification title (REQ-073).||
+|`cmd_execute`|fn|pub|130-163|Execute the application command `execute`.|PRJ-011, REQ-056, REQ-059, REQ-063, REQ-074, REQ-075, REQ-076, DES-085|
 
 ## `src/enalotto/management.py` (Python, 290L, 13 symbols)
 > Imports: `subprocess  # nosec B404 - subprocess is the mandated uv ...`, `sys`, `enalotto.execute import EXECUTE_COMMAND_TOKEN`
@@ -168,15 +168,15 @@
 |`_http_error_detail`|fn|priv|91-108|Render the reason carried by an HTTP error response.||
 |`send_notification`|fn|pub|109-147|POST one notification to Pushover and verify acceptance.|REQ-072, REQ-074, CTN-015|
 
-## `src/enalotto/ranking.py` (Python, 161L, 4 symbols)
+## `src/enalotto/ranking.py` (Python, 163L, 4 symbols)
 > Imports: `collections.abc import Mapping`, `dataclasses import dataclass`
 
 | Symbol | Kind | Vis | Lines | Brief | Satisfies |
 |---|---|---|---|---|---|
-|`Rank`|class|pub|37-57|Ranking record of one number.||
-|`normalize`|fn|pub|58-81|Min-max normalize one series onto the per-mille scale.|REQ-067|
-|`compute_ranks`|fn|pub|82-145|Compute the rank of every number from both statistics series.|REQ-067, REQ-068, REQ-069, REQ-070, DES-086|
-|`select`|fn|pub|146-161|Select the numbers holding the highest ranks.|REQ-071|
+|`Rank`|class|pub|38-58|Ranking record of one number.||
+|`normalize`|fn|pub|59-82|Min-max normalize one series onto the per-mille scale.|REQ-067|
+|`compute_ranks`|fn|pub|83-146|Compute the rank of every number from both statistics series.|REQ-067, REQ-068, REQ-069, REQ-070, DES-086|
+|`select`|fn|pub|147-163|Select the numbers holding the highest ranks.|REQ-071|
 
 ## `src/enalotto/version_check.py` (Python, 416L, 14 symbols)
 > Imports: `json`, `os`, `time`, `urllib.error`, `urllib.request`, `pathlib import Path`, `typing import Any`, `enalotto import colors`
@@ -231,14 +231,14 @@
 | `DES-056` | `src/enalotto/config_render.py#format_table (L79-140)`, `src/enalotto/config_render.py#border (L103-115)` |
 | `DES-058` | `src/enalotto/config.py#section (L252-266)`, `src/enalotto/config_render.py#build_info_root (L432-464)` |
 | `DES-074` | `src/enalotto/config.py#ensure_bootstrapped (L473-498)` |
-| `DES-085` | `src/enalotto/execute.py#cmd_execute (L129-162)` |
-| `DES-086` | `src/enalotto/ranking.py#compute_ranks (L82-145)` |
+| `DES-085` | `src/enalotto/execute.py#cmd_execute (L130-163)` |
+| `DES-086` | `src/enalotto/ranking.py#compute_ranks (L83-146)` |
 | `DES-087` | `src/enalotto/datasets.py#_fetch (L262-277)` |
 | `DES-088` | `src/enalotto/datasets.py#parse_statistics_table (L139-191)` |
 | `DES-089` | `src/enalotto/config.py#ParamSpec.accepts (L81-96)`, `src/enalotto/config.py#validate_config (L336-392)`, `src/enalotto/config.py#parse_value (L680-702)`, `src/enalotto/config_render.py#_build_info_section (L303-333)`, `src/enalotto/config_render.py#build_print_root (L390-392)` |
 | `PRJ-005` | `src/enalotto/management.py#print_help (L228-238)` |
 | `PRJ-006` | `src/enalotto/core.py#main (L25-90)` |
-| `PRJ-011` | `src/enalotto/execute.py#cmd_execute (L129-162)` |
+| `PRJ-011` | `src/enalotto/execute.py#cmd_execute (L130-163)` |
 | `REQ-001` | `src/enalotto/core.py#main (L25-90)`, `src/enalotto/management.py#_management_entry (L110-120)`, `src/enalotto/management.py#build_help_text (L144-227)`, `src/enalotto/management.py#print_help (L228-238)` |
 | `REQ-002` | `src/enalotto/core.py#main (L25-90)`, `src/enalotto/version_check.py#run_version_report (L345-416)` |
 | `REQ-003` | `src/enalotto/management.py#_upgrade_command (L121-143)`, `src/enalotto/management.py#cmd_upgrade (L239-273)` |
@@ -288,27 +288,27 @@
 | `REQ-051` | `src/enalotto/config.py#prune_defaults (L305-335)`, `src/enalotto/config.py#unset_value (L750-752)`, `src/enalotto/config.py#operand_values (L783-787)` |
 | `REQ-052` | `src/enalotto/config.py#validate_config (L336-392)`, `src/enalotto/config.py#get_value (L646-679)`, `src/enalotto/config.py#unset_value (L750-752)`, `src/enalotto/config.py#operand_values (L783-787)`, `src/enalotto/config.py#handle_get (L866-888)` |
 | `REQ-054` | `src/enalotto/config.py#ParamSpec.accepts (L81-96)`, `src/enalotto/config.py#validate_config (L336-392)`, `src/enalotto/config.py#parse_value (L680-702)` |
-| `REQ-056` | `src/enalotto/core.py#main (L25-90)`, `src/enalotto/execute.py#cmd_execute (L129-162)` |
+| `REQ-056` | `src/enalotto/core.py#main (L25-90)`, `src/enalotto/execute.py#cmd_execute (L130-163)` |
 | `REQ-057` | `src/enalotto/management.py#build_help_text (L144-227)` |
 | `REQ-058` | `src/enalotto/execute.py#load_credentials (L49-80)` |
-| `REQ-059` | `src/enalotto/execute.py#validate_credentials (L81-105)`, `src/enalotto/execute.py#cmd_execute (L129-162)` |
+| `REQ-059` | `src/enalotto/execute.py#validate_credentials (L81-105)`, `src/enalotto/execute.py#cmd_execute (L130-163)` |
 | `REQ-060` | `src/enalotto/datasets.py#_download (L192-211)`, `src/enalotto/datasets.py#_fetch (L262-277)`, `src/enalotto/datasets.py#fetch_delay_statistics (L278-291)` |
 | `REQ-061` | `src/enalotto/datasets.py#_download (L192-211)`, `src/enalotto/datasets.py#_fetch (L262-277)`, `src/enalotto/datasets.py#fetch_frequency_statistics (L292-303)` |
 | `REQ-062` | `src/enalotto/datasets.py#parse_statistics_table (L139-191)` |
-| `REQ-063` | `src/enalotto/datasets.py#parse_statistics_table (L139-191)`, `src/enalotto/datasets.py#_download (L192-211)`, `src/enalotto/datasets.py#fetch_delay_statistics (L278-291)`, `src/enalotto/datasets.py#fetch_frequency_statistics (L292-303)`, `src/enalotto/execute.py#cmd_execute (L129-162)` |
+| `REQ-063` | `src/enalotto/datasets.py#parse_statistics_table (L139-191)`, `src/enalotto/datasets.py#_download (L192-211)`, `src/enalotto/datasets.py#fetch_delay_statistics (L278-291)`, `src/enalotto/datasets.py#fetch_frequency_statistics (L292-303)`, `src/enalotto/execute.py#cmd_execute (L130-163)` |
 | `REQ-064` | `src/enalotto/datasets.py#cache_directory (L212-227)`, `src/enalotto/datasets.py#_persist (L243-261)`, `src/enalotto/datasets.py#_fetch (L262-277)`, `src/enalotto/datasets.py#fetch_delay_statistics (L278-291)`, `src/enalotto/datasets.py#fetch_frequency_statistics (L292-303)` |
 | `REQ-065` | `src/enalotto/datasets.py#format_csv (L228-242)` |
 | `REQ-066` | `src/enalotto/config.py#atomic_write_text (L405-456)`, `src/enalotto/datasets.py#_persist (L243-261)`, `src/enalotto/datasets.py#_fetch (L262-277)` |
-| `REQ-067` | `src/enalotto/ranking.py#normalize (L58-81)`, `src/enalotto/ranking.py#compute_ranks (L82-145)` |
-| `REQ-068` | `src/enalotto/ranking.py#compute_ranks (L82-145)` |
-| `REQ-069` | `src/enalotto/ranking.py#compute_ranks (L82-145)` |
-| `REQ-070` | `src/enalotto/ranking.py#compute_ranks (L82-145)` |
-| `REQ-071` | `src/enalotto/ranking.py#select (L146-161)` |
+| `REQ-067` | `src/enalotto/ranking.py#normalize (L59-82)`, `src/enalotto/ranking.py#compute_ranks (L83-146)` |
+| `REQ-068` | `src/enalotto/ranking.py#compute_ranks (L83-146)` |
+| `REQ-069` | `src/enalotto/ranking.py#compute_ranks (L83-146)` |
+| `REQ-070` | `src/enalotto/ranking.py#compute_ranks (L83-146)` |
+| `REQ-071` | `src/enalotto/ranking.py#select (L147-163)` |
 | `REQ-072` | `src/enalotto/pushover.py#build_form (L55-77)`, `src/enalotto/pushover.py#send_notification (L109-147)` |
-| `REQ-073` | `src/enalotto/execute.py#compose_notification (L106-120)` |
-| `REQ-074` | `src/enalotto/execute.py#cmd_execute (L129-162)`, `src/enalotto/pushover.py#send_notification (L109-147)` |
-| `REQ-075` | `src/enalotto/execute.py#cmd_execute (L129-162)` |
-| `REQ-076` | `src/enalotto/execute.py#cmd_execute (L129-162)` |
+| `REQ-073` | `src/enalotto/execute.py#compose_notification (L106-121)` |
+| `REQ-074` | `src/enalotto/execute.py#cmd_execute (L130-163)`, `src/enalotto/pushover.py#send_notification (L109-147)` |
+| `REQ-075` | `src/enalotto/execute.py#cmd_execute (L130-163)` |
+| `REQ-076` | `src/enalotto/execute.py#cmd_execute (L130-163)` |
 | `TST-008` | `src/enalotto/config.py#load_display (L537-573)` |
 
 ### Uncovered SRS Requirements (121)

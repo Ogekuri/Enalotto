@@ -107,8 +107,9 @@ def compose_notification(selection: list[int], date_text: str) -> tuple[str, str
     """@brief Build the notification title and message (REQ-073).
 
     @details Title is `Estrazione del <date>` (A-15); message joins the
-             numbers with single spaces in the given (ascending) order.
-    @param selection {list[int]} Selected numbers in ascending order.
+             numbers with single spaces in the given descending rank order
+             (REQ-071, REQ-073).
+    @param selection {list[int]} Selected numbers in descending rank order.
     @param date_text {str} Local date rendered as `YYYY-MM-DD`.
     @return {tuple[str, str]} Notification title and message.
     @satisfies REQ-073
